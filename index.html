@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24262b">
+<meta name="description" content="Herwood Blues - idle-peliparodia Hervannasta ja Tampereen keskustasta.">
+<title>Herwood Blues</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asfaltti:#24262b;
+    --asfaltti-2:#1b1c20;
+    --betoni:#33353a;
+    --betoni-2:#3c3e44;
+    --betoni-3:#46484f;
+    --ratikka:#22957a;
+    --ratikka-dark:#166857;
+    --kuitti:#ece3cc;
+    --kuitti-ink:#2a2620;
+    --amber:#d9a441;
+    --kela:#3d78b8;
+    --vaara:#c0503f;
+    --sumu:#e4e2d8;
+    --sumu-dim:#a3a19a;
+    --sumu-dim2:#77756f;
+    --font-d:'Oswald',sans-serif;
+    --font-b:'Work Sans',sans-serif;
+    --font-m:'IBM Plex Mono',monospace;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--asfaltti-2);
+    color:var(--sumu);
+    font-family:var(--font-b);
+    -webkit-tap-highlight-color:transparent;
+    min-height:100vh;
+  }
+  button{font-family:inherit;}
+  #app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--asfaltti);
+    display:flex;
+    flex-direction:column;
+    padding-bottom:24px;
+    position:relative;
+  }
+  :focus-visible{outline:2px solid var(--ratikka);outline-offset:2px;}
+  .hidden{display:none !important;}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    padding:14px 14px 10px;
+    gap:10px;
+  }
+  .topbar h1{
+    font-family:var(--font-d);
+    font-size:22px;
+    letter-spacing:0.02em;
+    margin:0;
+    color:var(--sumu);
+    line-height:1.1;
+  }
+  .topbar .sub{
+    font-size:11px;
+    color:var(--sumu-dim);
+    margin-top:3px;
+    font-family:var(--font-m);
+  }
+  .maine-block{
+    text-align:right;
+    min-width:104px;
+    flex-shrink:0;
+  }
+  .maine-label{
+    font-size:10px;
+    letter-spacing:0.08em;
+    color:var(--sumu-dim);
+    font-family:var(--font-m);
+    text-transform:uppercase;
+  }
+  .maine-bar{
+    width:100%;
+    height:7px;
+    background:var(--betoni);
+    border-radius:5px;
+    overflow:hidden;
+    margin-top:4px;
+    border:1px solid var(--betoni-3);
+  }
+  .maine-bar-fill{
+    height:100%;
+    border-radius:5px;
+    transition:width .4s ease, background-color .4s ease;
+  }
+  .maine-num{
+    font-family:var(--font-m);
+    font-size:12px;
+    margin-top:3px;
+    color:var(--sumu-dim);
+  }
+
+  /* ---------- receipt strip (signature element) ---------- */
+  .receipt-wrap{padding:0 14px;}
+  .receipt{
+    background:var(--kuitti);
+    color:var(--kuitti-ink);
+    border-radius:3px 3px 0 0;
+    padding:10px 12px 16px;
+    font-family:var(--font-m);
+    position:relative;
+    box-shadow:0 6px 14px rgba(0,0,0,.35);
+  }
+  .receipt::after{
+    content:"";
+    position:absolute;
+    left:0;right:0;bottom:-8px;
+    height:10px;
+    background:
+      linear-gradient(135deg, var(--kuitti) 50%, transparent 50%) 0 0/10px 10px repeat-x,
+      linear-gradient(-135deg, var(--kuitti) 50%, transparent 50%) 0 0/10px 10px repeat-x;
+    background-position:0 0, 5px 0;
+  }
+  .receipt-head{
+    font-size:9px;
+    letter-spacing:0.14em;
+    text-align:center;
+    text-transform:uppercase;
+    opacity:0.6;
+    border-bottom:1px dashed rgba(42,38,32,.35);
+    padding-bottom:6px;
+    margin-bottom:6px;
+  }
+  .receipt-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-size:13px;
+    padding:2px 0;
+  }
+  .receipt-row .k{
+    color:rgba(42,38,32,.65);
+    font-size:10.5px;
+    letter-spacing:0.05em;
+  }
+  .receipt-row .v{
+    font-weight:600;
+    font-size:14px;
+  }
+  .receipt-total{
+    border-top:1px dashed rgba(42,38,32,.35);
+    margin-top:5px;
+    padding-top:5px;
+    font-size:10px;
+    opacity:0.65;
+    display:flex;
+    justify-content:space-between;
+  }
+
+  /* ---------- scene ---------- */
+  .scene-panel{padding:16px 14px 4px;}
+  .area-tabs{
+    display:flex;
+    gap:6px;
+    overflow-x:auto;
+    padding-bottom:8px;
+    -ms-overflow-style:none;
+    scrollbar-width:none;
+  }
+  .area-tabs::-webkit-scrollbar{display:none;}
+  .area-tab{
+    flex:0 0 auto;
+    background:var(--betoni);
+    border:1px solid var(--betoni-3);
+    color:var(--sumu-dim);
+    font-family:var(--font-d);
+    font-size:12.5px;
+    letter-spacing:0.02em;
+    padding:7px 12px;
+    border-radius:20px;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .area-tab.active{
+    background:var(--ratikka);
+    border-color:var(--ratikka);
+    color:#fff;
+  }
+  .area-tab.locked{opacity:0.4;}
+  .area-tab .lockmark{font-size:10px;margin-right:2px;}
+
+  .scene-box{
+    width:100%;
+    aspect-ratio:600/230;
+    border-radius:var(--radius);
+    overflow:hidden;
+    position:relative;
+    background:var(--betoni-2);
+    border:1px solid var(--betoni-3);
+  }
+  .scene-box svg{display:block;width:100%;height:100%;}
+  .heat-badge{
+    position:absolute;
+    top:8px;right:8px;
+    background:var(--vaara);
+    color:#fff;
+    font-family:var(--font-m);
+    font-size:10px;
+    padding:3px 7px;
+    border-radius:4px;
+    letter-spacing:0.03em;
+  }
+  .travel-badge{
+    position:absolute;
+    inset:0;
+    background:rgba(20,21,24,.72);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--font-m);
+    font-size:13px;
+    color:var(--sumu);
+    text-align:center;
+    padding:0 20px;
+  }
+  .area-desc{
+    font-size:12px;
+    color:var(--sumu-dim);
+    margin:8px 2px 0;
+    line-height:1.4;
+  }
+  .sign-bubble{
+    margin:10px 2px 0;
+    background:var(--kuitti);
+    color:var(--kuitti-ink);
+    font-family:var(--font-d);
+    font-size:13px;
+    letter-spacing:0.01em;
+    padding:8px 12px;
+    border-radius:4px;
+    transform:rotate(-0.6deg);
+    box-shadow:0 3px 8px rgba(0,0,0,.3);
+    position:relative;
+    min-height:16px;
+  }
+  .sign-bubble::before{
+    content:"KYLTTI:";
+    position:absolute;
+    top:-8px;left:10px;
+    background:var(--asfaltti);
+    color:var(--sumu-dim2);
+    font-family:var(--font-m);
+    font-size:8px;
+    letter-spacing:0.1em;
+    padding:0 5px;
+  }
+
+  /* ---------- cart status ---------- */
+  .cart-status{
+    margin:10px 2px 0;
+    background:var(--betoni);
+    border:1px solid var(--betoni-3);
+    border-left:4px solid var(--amber);
+    border-radius:6px;
+    padding:8px 12px;
+    font-family:var(--font-m);
+    font-size:11.5px;
+    color:var(--sumu-dim);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .cart-status b{color:var(--sumu);}
+  .cart-hint{font-size:10px;color:var(--sumu-dim2);width:100%;}
+
+  /* ---------- actions ---------- */
+  .actions-row{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:14px 14px 4px;
+  }
+  .action-card{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:var(--betoni);
+    border:1px solid var(--betoni-3);
+    border-radius:8px;
+    padding:12px 14px;
+    position:relative;
+    overflow:hidden;
+    min-height:64px;
+  }
+  .action-card:nth-child(1){transform:rotate(-0.4deg);}
+  .action-card:nth-child(2){transform:rotate(0.5deg);}
+  .action-card:nth-child(3){transform:rotate(-0.2deg);}
+  .action-card:nth-child(4){transform:rotate(0.3deg);}
+  .action-card::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;bottom:0;
+    width:4px;
+    background:var(--amber);
+  }
+  .action-tap{
+    flex:1;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:none;
+    border:none;
+    color:inherit;
+    text-align:left;
+    padding:0;
+    cursor:pointer;
+  }
+  .action-tap:disabled{opacity:0.55;cursor:default;}
+  .action-icon{
+    font-family:var(--font-d);
+    font-size:19px;
+    width:38px;height:38px;
+    flex:0 0 38px;
+    border-radius:50%;
+    background:var(--betoni-3);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .action-main{flex:1;min-width:0;}
+  .action-title{
+    font-family:var(--font-d);
+    font-size:14.5px;
+    letter-spacing:0.01em;
+  }
+  .action-desc{
+    font-size:11px;
+    color:var(--sumu-dim);
+    margin-top:2px;
+  }
+  .action-yield{
+    font-family:var(--font-m);
+    font-size:11px;
+    color:var(--amber);
+    flex:0 0 auto;
+    text-align:right;
+    white-space:nowrap;
+  }
+  .action-cd-bar{
+    position:absolute;
+    left:0;bottom:0;
+    height:3px;
+    background:var(--ratikka);
+    width:0%;
+    transition:width 1s linear;
+  }
+  .auto-toggle{
+    flex:0 0 auto;
+    background:var(--betoni-3);
+    color:var(--sumu-dim);
+    border:1px solid var(--betoni-3);
+    border-radius:6px;
+    padding:7px 8px;
+    font-family:var(--font-m);
+    font-size:9px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    line-height:1.3;
+  }
+  .auto-toggle.on{background:var(--kela);border-color:var(--kela);color:#fff;}
+
+  /* ---------- tabs nav ---------- */
+  .tabs-nav{
+    display:flex;
+    gap:2px;
+    margin:18px 14px 0;
+    border-bottom:1px solid var(--betoni-3);
+    overflow-x:auto;
+    -ms-overflow-style:none;
+    scrollbar-width:none;
+  }
+  .tabs-nav::-webkit-scrollbar{display:none;}
+  .tab-btn{
+    flex:0 0 auto;
+    background:none;
+    border:none;
+    color:var(--sumu-dim);
+    font-family:var(--font-d);
+    font-size:12px;
+    letter-spacing:0.02em;
+    padding:9px 10px;
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+    white-space:nowrap;
+  }
+  .tab-btn.active{
+    color:var(--sumu);
+    border-bottom-color:var(--ratikka);
+  }
+
+  .tab-content{padding:14px;}
+  .panel-title{
+    font-family:var(--font-d);
+    font-size:13px;
+    letter-spacing:0.04em;
+    color:var(--sumu-dim);
+    text-transform:uppercase;
+    margin:0 0 8px;
+  }
+
+  /* shop cards */
+  .card{
+    background:var(--betoni);
+    border:1px solid var(--betoni-3);
+    border-radius:8px;
+    padding:11px 12px;
+    margin-bottom:8px;
+  }
+  .card-row{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .card-title{font-family:var(--font-d);font-size:14px;}
+  .card-desc{font-size:11px;color:var(--sumu-dim);margin-top:2px;line-height:1.35;}
+  .card-stats{font-family:var(--font-m);font-size:10px;color:var(--sumu-dim2);margin-top:4px;}
+  .buy-btn{
+    flex:0 0 auto;
+    background:var(--ratikka);
+    color:#fff;
+    border:none;
+    border-radius:6px;
+    padding:8px 12px;
+    font-family:var(--font-m);
+    font-size:12px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .buy-btn:disabled{background:var(--betoni-3);color:var(--sumu-dim2);cursor:default;}
+  .lvl-badge{
+    font-family:var(--font-m);
+    font-size:9.5px;
+    color:var(--sumu-dim2);
+    margin-left:6px;
+  }
+
+  /* crew */
+  .crew-stats{
+    display:flex;
+    gap:8px;
+    font-family:var(--font-m);
+    font-size:10px;
+    color:var(--sumu-dim);
+    margin-top:4px;
+  }
+  .crew-stats span b{color:var(--sumu);}
+  .assign-toggle{
+    flex:0 0 auto;
+    background:var(--betoni-3);
+    color:var(--sumu-dim);
+    border:1px solid var(--betoni-3);
+    border-radius:6px;
+    padding:8px 12px;
+    font-family:var(--font-m);
+    font-size:11.5px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .assign-toggle.on{background:var(--ratikka);border-color:var(--ratikka);color:#fff;}
+  .crew-summary{
+    background:var(--betoni-2);
+    border:1px solid var(--betoni-3);
+    border-radius:8px;
+    padding:10px 12px;
+    margin-bottom:10px;
+    font-size:12px;
+    color:var(--sumu-dim);
+    line-height:1.5;
+  }
+  .crew-summary b{color:var(--sumu);}
+
+  /* log */
+  .log-list{
+    background:var(--betoni-2);
+    border:1px solid var(--betoni-3);
+    border-radius:8px;
+    padding:4px 12px;
+    max-height:340px;
+    overflow-y:auto;
+    font-family:var(--font-m);
+  }
+  .log-entry{
+    display:flex;
+    gap:8px;
+    padding:7px 0;
+    border-bottom:1px solid var(--betoni-3);
+    font-size:12px;
+    line-height:1.4;
+  }
+  .log-entry:last-child{border-bottom:none;}
+  .log-time{color:var(--sumu-dim2);flex:0 0 auto;}
+  .log-empty{
+    text-align:center;
+    padding:20px 0;
+    color:var(--sumu-dim2);
+    font-size:12px;
+  }
+
+  /* prestige */
+  .prestige-box{
+    background:var(--betoni);
+    border:1px solid var(--betoni-3);
+    border-radius:8px;
+    padding:14px;
+  }
+  .prestige-num{
+    font-family:var(--font-d);
+    font-size:28px;
+    color:var(--amber);
+  }
+  .prestige-btn{
+    width:100%;
+    margin-top:10px;
+    background:var(--vaara);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:13px;
+    font-family:var(--font-d);
+    font-size:14px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+  }
+  .prestige-btn:disabled{background:var(--betoni-3);color:var(--sumu-dim2);}
+  .prestige-btn.confirming{background:var(--kela);}
+  .reset-link{
+    display:block;
+    text-align:center;
+    margin-top:16px;
+    font-size:11px;
+    color:var(--sumu-dim2);
+    background:none;
+    border:none;
+    text-decoration:underline;
+    cursor:pointer;
+  }
+
+  /* event modal */
+  .modal-veil{
+    position:fixed;inset:0;
+    background:rgba(15,16,18,.78);
+    display:flex;align-items:flex-end;justify-content:center;
+    z-index:50;
+    padding:16px;
+  }
+  .modal-box{
+    width:100%;max-width:440px;
+    background:var(--kuitti);
+    color:var(--kuitti-ink);
+    border-radius:10px;
+    padding:18px 16px 16px;
+  }
+  .modal-title{
+    font-family:var(--font-d);
+    font-size:16px;
+    margin:0 0 6px;
+  }
+  .modal-text{font-size:13px;line-height:1.5;margin-bottom:14px;}
+  .modal-actions{display:flex;gap:8px;}
+  .modal-actions button{
+    flex:1;
+    border:none;
+    border-radius:6px;
+    padding:11px;
+    font-family:var(--font-d);
+    font-size:13px;
+    cursor:pointer;
+  }
+  .modal-btn-a{background:var(--vaara);color:#fff;}
+  .modal-btn-b{background:var(--ratikka);color:#fff;}
+  .modal-timer{
+    font-family:var(--font-m);
+    font-size:10px;
+    opacity:0.55;
+    margin-top:8px;
+    text-align:center;
+  }
+
+  .loading-veil{
+    position:fixed;inset:0;
+    background:var(--asfaltti);
+    display:flex;align-items:center;justify-content:center;
+    z-index:99;
+    font-family:var(--font-m);
+    color:var(--sumu-dim);
+    font-size:13px;
+  }
+
+  @media (prefers-reduced-motion: no-preference){
+    .sway{animation:sway 4s ease-in-out infinite;transform-origin:bottom center;}
+    @keyframes sway{0%,100%{transform:rotate(-1.5deg);}50%{transform:rotate(1.5deg);}}
+    .tram-move{animation:tramwob 3s ease-in-out infinite;}
+    @keyframes tramwob{0%,100%{transform:translateY(0);}50%{transform:translateY(-1px);}}
+    .flicker{animation:flicker 2.6s ease-in-out infinite;}
+    @keyframes flicker{0%,100%{opacity:1;}50%{opacity:0.6;}}
+  }
+</style>
+</head>
+<body>
+<div id="loadingVeil" class="loading-veil">ladataan Herwood Bluesia&hellip;</div>
+<div id="app" style="display:none;">
+
+  <header class="topbar">
+    <div>
+      <h1>HERWOOD BLUES</h1>
+      <div class="sub" id="areaHeading">HERVANNAN DUO</div>
+    </div>
+    <div class="maine-block">
+      <div class="maine-label">Maine</div>
+      <div class="maine-bar"><div class="maine-bar-fill" id="maineBarFill"></div></div>
+      <div class="maine-num" id="maineNum">50 / 100</div>
+    </div>
+  </header>
+
+  <div class="receipt-wrap">
+    <div class="receipt">
+      <div class="receipt-head">Pantti- ja etuuskuitti &middot; Hervanta &amp; keskusta</div>
+      <div class="receipt-row"><span class="k">PANTIT (tilillä)</span><span class="v" id="rPantit">0,00 €</span></div>
+      <div class="receipt-row"><span class="k">KOLIKOT</span><span class="v" id="rKolikot">0,00 €</span></div>
+      <div class="receipt-row"><span class="k">TUPAKAT</span><span class="v" id="rTupakat">0 kpl</span></div>
+      <div class="receipt-total"><span>Elinaikainen pantti: <span id="rLifetime">0,00 €</span></span><span id="rMult">×1.0</span></div>
+    </div>
+  </div>
+
+  <main class="scene-panel">
+    <div class="area-tabs" id="areaTabs"></div>
+    <div class="scene-box" id="sceneBox">
+      <div class="travel-badge hidden" id="travelBadge"></div>
+    </div>
+    <div class="area-desc" id="areaDesc"></div>
+    <div class="cart-status" id="cartStatus"></div>
+    <div class="sign-bubble" id="signBubble"></div>
+  </main>
+
+  <section class="actions-row" id="actionsRow"></section>
+
+  <nav class="tabs-nav" id="tabsNav">
+    <button class="tab-btn" data-tab="kauppa">KAUPPA</button>
+    <button class="tab-btn" data-tab="porukka">PORUKKA</button>
+    <button class="tab-btn" data-tab="hahmo">HAHMO</button>
+    <button class="tab-btn" data-tab="loki">LOKI</button>
+    <button class="tab-btn" data-tab="alku">UUSI ALKU</button>
+  </nav>
+
+  <section class="tab-content" id="tabContent"></section>
+</div>
+
+<div class="modal-veil hidden" id="eventModal">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-text" id="modalText"></div>
+    <div class="modal-actions" id="modalActions"></div>
+    <div class="modal-timer" id="modalTimer"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================= DATA ============================= */
+
+const SIGN_LINES = [
+  "APUA KOLIKKOA KIITOS",
+  "EN KERJÄÄ, KERÄÄN LAHJOITUKSIA",
+  "BUSSIRAHAA (BUSSI EI EDES KULJE TÄNNE)",
+  "HYMY EI MAKSA MITÄÄN, KOLIKKO MAKSAISI ENEMMÄN",
+  "TARKASTAN PULLOT NIIN ETTEI SINUN TARVITSE",
+  "ENNEN DUUNARI, NYT DUON VAKIKALUSTO",
+  "REHELLINEN VALITUS: JANO",
+  "ANNA KUN ARVAAN, EI KÄTEISTÄ",
+  "TUPAKKA KÄY, EI KYSYMYKSIÄ",
+  "HERVANTA PITÄÄ HUOLTA OMISTAAN",
+  "KÄRRY TÄYNNÄ, ELÄMÄ TYHJÄ",
+  "KESKUSTA ON KALLIS MUTTA MINÄ EN"
+];
+
+const AREAS = {
+  duo:{
+    key:"duo", name:"Hervannan Duo",
+    desc:"Raitiovaunun päätepysäkki, K-Marketin ovi ja kolme kadonnutta koripallon nappulaa. Vilkas mutta hermostunut.",
+    digMod:1.0, begMod:1.0, copPerMin:0.35, unlockAt:0,
+    returnPoint:true, jamChance:0.10,
+    guardLines:[
+      "Vartija tulee Duon ovesta: \"Ette voi seistä tässä tupakalla, ovi on tuossa vieressä.\"",
+      "K-Marketin vartija komentaa sinut kauemmas pyöräkatoksen taakse.",
+      "\"Asiakkaat valittaa hajusta\", sanoo vartija ja osoittaa sormella kauemmas."
+    ], guardChancePerMin:0.28
+  },
+  ranta:{
+    key:"ranta", name:"Ahvenisjärven ranta",
+    desc:"Kaislikko ja piknik-porukan hylkäämät tölkit. Rauhallista, kunnes joku tuo bluetooth-kaiuttimen.",
+    digMod:1.35, begMod:0.75, copPerMin:0.10, unlockAt:5,
+    returnPoint:false
+  },
+  laituri:{
+    key:"laituri", name:"Laituri",
+    desc:"Puinen laituri järven yllä. Hyvä paikka miettiä elämänvalintoja ja kalastaa tölkkejä vedestä kepillä.",
+    digMod:1.15, begMod:0.9, copPerMin:0.08, unlockAt:20,
+    returnPoint:false
+  },
+  ibiza:{
+    key:"ibiza", name:'"Ibiza"',
+    desc:"Hiekkakaista jota koko Hervanta kutsuu Ibizaksi heti kun aurinko näyttäytyy. Paljon väkeä, paljon vartijoita.",
+    digMod:0.85, begMod:1.45, copPerMin:0.45, unlockAt:50,
+    returnPoint:false
+  },
+  keskustori:{
+    key:"keskustori", name:"Keskustori",
+    desc:"Tampereen sydän. Kauppahalli, patsaita, turisteja ja katusoittajia jotka tekevät sinulle kilpailua.",
+    digMod:0.9, begMod:1.5, copPerMin:0.5, unlockAt:90,
+    returnPoint:true, jamChance:0.06
+  },
+  koskipuisto:{
+    key:"koskipuisto", name:"Koskipuisto",
+    desc:"Tammerkosken partaalla, vanhojen tehtaiden varjossa. Rauhallinen puisto jota moni jengi haluaisi omakseen.",
+    digMod:1.1, begMod:1.0, copPerMin:0.25, unlockAt:140,
+    returnPoint:false, contested:true
+  },
+  ratina:{
+    key:"ratina", name:"Ratina",
+    desc:"Kauppakeskus ja stadion joen varrella. Parhaat pullonpalautusautomaatit koko kaupungissa, mutta vartijoitakin riittää.",
+    digMod:1.2, begMod:1.1, copPerMin:0.4, unlockAt:200,
+    returnPoint:true, jamChance:0.03,
+    guardLines:[
+      "Kauppakeskuksen vartija pyytää sinua siirtymään kauemmas pääovesta.",
+      "\"Tää ei oo asiakastila\", sanoo vartija ja osoittaa parkkihallin suuntaan.",
+      "Vartija kävelee ohi radiopuhelin kädessä ja vilkaisee sinua pitkään."
+    ], guardChancePerMin:0.30
+  },
+  finlayson:{
+    key:"finlayson", name:"Finlaysonin alue",
+    desc:"Vanha puuvillatehdas, nyt kahviloita ja start-uppeja. Hipsterit maksavat huonoa omaatuntoa vastaan yllättävän hyvin.",
+    digMod:1.0, begMod:1.25, copPerMin:0.15, unlockAt:280,
+    returnPoint:false
+  }
+};
+const AREA_ORDER = ["duo","ranta","laituri","ibiza","keskustori","koskipuisto","ratina","finlayson"];
+
+const UPGRADES = [
+  {id:"karry", name:"Ostoskärry", desc:"Kasvattaa kuinka monta pulloa jaksat kantaa ennen kuin on pakko käydä palauttamassa.", stat:"capacity", base:1.0, growth:1.55, per:4, maxLvl:8},
+  {id:"kyltti", name:"Parempi pahvikyltti", desc:"Isompi teksti, enemmän sääliä ohikulkijoilta.", stat:"begYield", base:1.3, growth:1.55, per:0.22, maxLvl:8},
+  {id:"pipo", name:"Lämmin pipo", desc:"Jaksat liikkua nopeammin kylmässä. Lyhentää palautumisaikoja.", stat:"cooldown", base:1.8, growth:1.6, per:0.06, maxLvl:6},
+  {id:"silma", name:"Harjaantunut silmä", desc:"Osaat bongata ison, arvokkaan pullon kauempaa.", stat:"bigfind", base:2.4, growth:1.6, per:0.015, maxLvl:5},
+  {id:"crewslot", name:"Toinen kaveri mukaan", desc:"Voit pitää yhden ylimääräisen tyypin vahdissa vartioimassa nurkkaa.", stat:"crewslot", base:6.0, growth:1.9, per:1, maxLvl:4},
+  {id:"auto_dig", name:"Autopilotti: kaivuu", desc:"Kaivaa pulloja automaattisesti aina kun jaksat, ilman että tarvitsee napauttaa.", stat:"auto_dig", base:15, growth:1, per:0, maxLvl:1},
+  {id:"auto_beg", name:"Autopilotti: kerjuu", desc:"Pyytää kolikoita automaattisesti taustalla.", stat:"auto_beg", base:15, growth:1, per:0, maxLvl:1},
+  {id:"auto_bum", name:"Autopilotti: tupakka", desc:"Bumaa tupakkaa automaattisesti kun tilaisuus tulee.", stat:"auto_bum", base:10, growth:1, per:0, maxLvl:1},
+  {id:"auto_return", name:"Autopilotti: pullojen vienti", desc:"Kun kärry on täynnä ja seisot automaatin luona, pullot viedään automaattisesti.", stat:"auto_return", base:20, growth:1, per:0, maxLvl:1}
+];
+
+const RECRUITS = [
+  {id:"pekka", name:"Kalja-Pekka", blurb:"Ei liiku mihinkään ilman hyvää syytä. Kestää pakkasta kuin kivi.", puhe:3, nokke:2, sisu:8, costTupakat:3, costPantit:0},
+  {id:"ville", name:"Nopee-Ville", blurb:"Kiertää roskikset kolmessa minuutissa. Ei kestä vastaan sanomista.", puhe:3, nokke:8, sisu:2, costTupakat:3, costPantit:2},
+  {id:"riitta", name:"Tuuli-Riitta", blurb:"Tarina vaihtuu joka kerta ja se toimii joka kerta.", puhe:8, nokke:3, sisu:3, costTupakat:4, costPantit:0},
+  {id:"hannu", name:"Hiljainen Hannu", blurb:"Ei sano paljoa. Ei tarvitsekaan.", puhe:5, nokke:5, sisu:5, costTupakat:2, costPantit:0},
+  {id:"reiska", name:"Duo-Reiska", blurb:"Alueen legenda. Kaikki tuntee, kaikki pelkää vähän.", puhe:7, nokke:6, sisu:9, costTupakat:8, costPantit:10, requireCrew:2},
+  {id:"kaisu", name:"Koskipuiston Kaisu", blurb:"Tuntee jokaisen penkin ja jokaisen jengin koskenrannalla.", puhe:6, nokke:7, sisu:6, costTupakat:6, costPantit:6, requireAreaUnlocked:"koskipuisto"}
+];
+
+const ITEMS_POOL = [
+  {id:"hanskat", name:"Hyvät hanskat", desc:"Löysit parin käyttökelpoisia hanskoja penkin alta. Kaivuu sujuu paremmin.", kind:"dig", amount:0.06},
+  {id:"takki", name:"Kunnon talvitakki", desc:"Ei enää tarvitse pysähtyä lämmittelemään niin usein.", kind:"cooldown", amount:0.05},
+  {id:"aurinkolasit", name:"Aurinkolasit", desc:"Näytät rennommalta. Ihmiset antaa herkemmin.", kind:"beg", amount:0.08},
+  {id:"onnenkolikko", name:"Onnenkolikko", desc:"Pidät sitä taskussa. Ei käytetä koskaan, mutta tuo tuuria.", kind:"bigfind", amount:0.02},
+  {id:"radio", name:"Vanha radio", desc:"Porukka jaksaa paremmin kun on musiikkia.", kind:"crew", amount:0.08},
+  {id:"koira", name:"Reppu-niminen koira", desc:"Ilmestyi eräänä päivänä eikä lähtenyt. Ihmiset pysähtyy silittämään sitä, ja sinä saat kolikot.", kind:"beg", amount:0.06}
+];
+
+const RIVALS = ["Tesoman jengi","Keskustan kundit","Kaupin poppoo","Hepolamminkadun kaverit","Lukonmäen lauma","Rasteri-Roope ja kaverit","Koskipuiston kingit","Ratinan remmi"];
+
+const COP_LINES = [
+  "Partioauto pysähtyy kadulle. \"Siirretäänpä nyt vähän matkaa eteenpäin, kiitos.\"",
+  "Poliisi kiertää alueen ja pyytää porukkaa hajaantumaan.",
+  "\"Onko täällä lupa oleskella?\" Ei jää selviämään, kannattaa vain kävellä."
+];
+const DEFAULT_GUARD_LINES = [
+  "Vartija käskee sinut siirtymään kauemmas.",
+  "\"Ette voi oleskella tässä\", sanoo vartija."
+];
+
+/* ============================= STATE ============================= */
+
+const DEFAULT_STATE = {
+  pantit:0, kolikot:0, tupakat:0, maine:50,
+  lifetimePantit:0, lastPrestigePantit:0,
+  area:"duo",
+  pullot:{count:0, value:0},
+  upgrades:{karry:0,kyltti:0,pipo:0,silma:0,crewslot:0},
+  autoOwned:{dig:false,beg:false,bum:false,return:false},
+  autoOn:{dig:false,beg:false,bum:false,return:false},
+  crew:[], // {id,name,puhe,nokke,sisu,assigned}
+  items:[],
+  xp:0, level:1,
+  battleMult:1,
+  permMultiplier:1, uusiAlkuCount:0,
+  cooldownEnd:{dig:0,beg:0,bum:0,ret:0},
+  cooldownTotal:{dig:2500,beg:3000,bum:4000,ret:1200},
+  debuffUntil:0, duoHeatUntil:0, buffUntil:0,
+  travelUntil:0,
+  lastBattleAt:0,
+  log:[]
+};
+
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let activeTab = "kauppa";
+let signIdx = 0;
+let modalOpen = false;
+let prestigeConfirming = false;
+
+/* ============================= HELPERS ============================= */
+
+function euro(n){ return n.toFixed(2).replace(".",",") + " €"; }
+function now(){ return Date.now(); }
+function clamp(n,a,b){ return Math.max(a,Math.min(b,n)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function area(){ return AREAS[state.area]; }
+
+function upgLevel(id){ return state.upgrades[id]||0; }
+function upgDef(id){ return UPGRADES.find(u=>u.id===id); }
+function upgCost(u){
+  const lvl = upgLevel(u.id);
+  return Math.round(u.base * Math.pow(u.growth, lvl) * 100)/100;
+}
+
+function itemsBonus(kind){
+  return state.items.reduce((s,id)=>{
+    const it = ITEMS_POOL.find(x=>x.id===id);
+    return (it && it.kind===kind) ? s+it.amount : s;
+  }, 0);
+}
+
+function xpNeeded(lvl){ return Math.round(20*Math.pow(1.35, lvl-1)); }
+function charMult(){ return 1 + (state.level-1)*0.01; }
+
+function capacity(){ return 8 + upgLevel("karry")*upgDef("karry").per; }
+function digYieldMult(){ return (1+itemsBonus("dig")) * charMult(); }
+function begYieldMult(){ return (1+upgLevel("kyltti")*upgDef("kyltti").per) * (1+itemsBonus("beg")) * charMult(); }
+function cooldownMult(){ return Math.pow(1-upgDef("pipo").per, upgLevel("pipo")) * (1-itemsBonus("cooldown")); }
+function bigFindBonus(){ return upgLevel("silma")*upgDef("silma").per + itemsBonus("bigfind"); }
+function maxAssigned(){ return 1 + upgLevel("crewslot"); }
+function crewItemMult(){ return 1+itemsBonus("crew"); }
+
+function duoHeatActive(){ return area().guardLines && state.duoHeatUntil>now(); }
+function buffActive(){ return state.buffUntil>now(); }
+function actionsLocked(){ return state.debuffUntil>now() || state.travelUntil>now(); }
+
+function addLog(msg){
+  state.log.unshift({t:now(), msg:msg});
+  if(state.log.length>50) state.log.length = 50;
+}
+
+function xpGain(n){
+  state.xp += n;
+  let leveled = false;
+  while(state.xp >= xpNeeded(state.level)){
+    state.xp -= xpNeeded(state.level);
+    state.level += 1;
+    leveled = true;
+  }
+  if(leveled) addLog("Nousit tasolle "+state.level+"! Kaikki tuotot hieman parempia (×"+charMult().toFixed(2)+").");
+}
+
+/* ============================= ACTIONS ============================= */
+
+function rollBottle(){
+  const bigBonus = bigFindBonus();
+  const r = Math.random();
+  let base;
+  if(r < 0.10+bigBonus) base = 0.40;
+  else if(r < 0.42+bigBonus) base = 0.15;
+  else base = 0.10;
+  return base;
+}
+
+function doDig(silent){
+  if(actionsLocked() || now() < state.cooldownEnd.dig) return;
+  if(state.pullot.count >= capacity()){
+    if(!silent){ addLog("Kärry on täynnä. Käy viemässä pullot pantille."); render(); }
+    return;
+  }
+  const cd = 2500*cooldownMult();
+  state.cooldownEnd.dig = now()+cd;
+  state.cooldownTotal.dig = cd;
+
+  if(!silent && Math.random() < 0.045){
+    openFullBottleEvent();
+    render();
+    return;
+  }
+
+  const heat = duoHeatActive() ? 0.65 : 1;
+  const buff = buffActive() ? 1.5 : 1;
+  const mult = digYieldMult() * area().digMod * heat * buff * state.permMultiplier;
+  const amount = rollBottle() * mult;
+  state.pullot.count += 1;
+  state.pullot.value += amount;
+  xpGain(1);
+  if(!silent) addLog("Löysit pullon (arvo "+euro(amount)+"). Kärryssä nyt "+state.pullot.count+"/"+capacity()+".");
+  render();
+  save();
+}
+
+function doBeg(silent){
+  if(actionsLocked() || now() < state.cooldownEnd.beg) return;
+  const cd = 3000*cooldownMult();
+  state.cooldownEnd.beg = now()+cd;
+  state.cooldownTotal.beg = cd;
+
+  const heat = duoHeatActive() ? 0.65 : 1;
+  const maineMult = 0.7 + (state.maine/100)*0.6;
+  const base = 0.05 + Math.random()*0.25;
+  const amount = base * begYieldMult() * area().begMod * maineMult * heat * state.permMultiplier;
+  state.kolikot += amount;
+  xpGain(1);
+  if(!silent) addLog("Sait "+euro(amount)+" kolikkoa ohikulkijoilta.");
+  render();
+  save();
+}
+
+function doBum(silent){
+  if(actionsLocked() || now() < state.cooldownEnd.bum) return;
+  const cd = 4000*cooldownMult();
+  state.cooldownEnd.bum = now()+cd;
+  state.cooldownTotal.bum = cd;
+
+  const r = Math.random();
+  if(r < 0.15){
+    if(!silent) addLog("Kukaan ei suostunut antamaan tupakkaa. Nöyryyttävää.");
+  } else if(r < 0.85){
+    state.tupakat += 1;
+    if(!silent) addLog("Bumasit 1 tupakan.");
+  } else {
+    state.tupakat += 2;
+    if(!silent) addLog("Joku antoi kokonaisen parin tupakkaa. Hyvä päivä.");
+  }
+  xpGain(0.5);
+  render();
+  save();
+}
+
+function doReturn(silent){
+  if(actionsLocked() || now() < state.cooldownEnd.ret) return;
+  if(!area().returnPoint || state.pullot.count<=0) return;
+  const cd = 1200;
+  state.cooldownEnd.ret = now()+cd;
+  state.cooldownTotal.ret = cd;
+
+  const jam = Math.random() < (area().jamChance || 0.1);
+  let value = state.pullot.value;
+  const count = state.pullot.count;
+  if(jam){
+    value = value*0.5;
+    if(!silent) addLog("Palautusautomaatti jumiutuu kesken kaiken. Saat vain osan: "+euro(value)+".");
+  } else {
+    if(!silent) addLog("Veit "+count+" pulloa palautukseen: "+euro(value)+".");
+  }
+  state.pantit += value;
+  state.lifetimePantit += value;
+  state.pullot = {count:0, value:0};
+  xpGain(4);
+  render();
+  save();
+}
+
+/* ============================= FULL BOTTLE EVENT ============================= */
+
+function openFullBottleEvent(){
+  modalOpen = true;
+  const modal = document.getElementById("eventModal");
+  const title = document.getElementById("modalTitle");
+  const text = document.getElementById("modalText");
+  const actions = document.getElementById("modalActions");
+  const timerEl = document.getElementById("modalTimer");
+
+  title.textContent = "Penkin alla, kokonainen, avaamaton.";
+  text.textContent = "Löydät täyden tölkin roskiksen vierestä. Kukaan ei ole vielä ehtinyt siihen käsiksi. Mitä teet?";
+  actions.innerHTML = "";
+
+  const drinkBtn = document.createElement("button");
+  drinkBtn.className = "modal-btn-a";
+  drinkBtn.textContent = "Juo se";
+  drinkBtn.onclick = ()=> resolveFullBottle("drink");
+
+  const returnBtn = document.createElement("button");
+  returnBtn.className = "modal-btn-b";
+  returnBtn.textContent = "Vie pantille heti";
+  returnBtn.onclick = ()=> resolveFullBottle("return");
+
+  actions.appendChild(drinkBtn);
+  actions.appendChild(returnBtn);
+  modal.classList.remove("hidden");
+
+  let secs = 12;
+  timerEl.textContent = "Päätät itse " + secs + " sekunnissa...";
+  clearInterval(window.__hbModalInterval);
+  window.__hbModalInterval = setInterval(()=>{
+    secs -= 1;
+    if(secs <= 0){
+      clearInterval(window.__hbModalInterval);
+      resolveFullBottle("return");
+      return;
+    }
+    timerEl.textContent = "Päätät itse " + secs + " sekunnissa...";
+  }, 1000);
+}
+
+function resolveFullBottle(choice){
+  clearInterval(window.__hbModalInterval);
+  const modal = document.getElementById("eventModal");
+  modal.classList.add("hidden");
+  modalOpen = false;
+
+  if(choice === "drink"){
+    state.buffUntil = now() + 30000;
+    state.maine = clamp(state.maine-1, 0, 100);
+    addLog("Otit kulauksen. Homma sujuu 30 sekuntia rennommin.");
+  } else {
+    const amount = 0.40 * digYieldMult() * area().digMod * state.permMultiplier;
+    state.pantit += amount;
+    state.lifetimePantit += amount;
+    addLog("Veit sen suoraan pantille itse: "+euro(amount)+". Järkevää.");
+    xpGain(2);
+  }
+  render();
+  save();
+}
+
+/* ============================= AMBIENT / RANDOM EVENTS ============================= */
+
+function tickAmbientEvents(){
+  if(modalOpen) return;
+  const t = now();
+
+  const copChance = (area().copPerMin/60);
+  if(Math.random() < copChance){
+    state.debuffUntil = t + 8000;
+    state.maine = clamp(state.maine-1, 0, 100);
+    addLog(pick(COP_LINES));
+    render(); save();
+    return;
+  }
+
+  if(area().guardLines && Math.random() < ((area().guardChancePerMin||0.25)/60)){
+    state.duoHeatUntil = t + 20000;
+    state.maine = clamp(state.maine-1, 0, 100);
+    addLog(pick(area().guardLines || DEFAULT_GUARD_LINES));
+    render(); save();
+    return;
+  }
+
+  if(Math.random() < 0.006){
+    const pool = ["tourist","kela"];
+    if(state.crew.some(c=>c.assigned)) pool.push("poach");
+    if(state.items.length < ITEMS_POOL.length) pool.push("loot");
+    const kind = pick(pool);
+    if(kind==="tourist"){
+      const amount = (0.5+Math.random()*1.5)*state.permMultiplier;
+      state.kolikot += amount;
+      addLog("Turisti luulee sinua katusoittajaksi ja pudottaa "+euro(amount)+" käteen.");
+    } else if(kind==="kela"){
+      if(state.maine < 30){
+        const loss = state.pantit*0.2;
+        state.pantit -= loss;
+        addLog("Kelan tarkastaja soittaa yllättäen. Et osaa selittää kaikkea, etuutta leikataan: -"+euro(loss)+".");
+      } else {
+        state.maine = clamp(state.maine+3, 0, 100);
+        addLog("Kelan tarkastaja soittaa. Selvisit puhtain paperein.");
+      }
+    } else if(kind==="poach"){
+      const assigned = state.crew.filter(c=>c.assigned);
+      const unit = pick(assigned);
+      const leaveChance = clamp(0.5 - unit.sisu*0.04, 0.05, 0.6);
+      if(Math.random() < leaveChance){
+        state.crew = state.crew.filter(c=>c.id!==unit.id);
+        addLog(unit.name+" lähtee toisen jengin mukaan Ratinaan eikä palaa.");
+      } else {
+        addLog(unit.name+" kieltäytyy pullosta ja jää paikoilleen.");
+      }
+    } else if(kind==="loot"){
+      const notOwned = ITEMS_POOL.filter(it=>!state.items.includes(it.id));
+      const it = pick(notOwned);
+      state.items.push(it.id);
+      addLog("Löysit jotain: "+it.name+" — "+it.desc);
+    }
+    render(); save();
+  }
+}
+
+function tickCrewBattle(){
+  const assigned = state.crew.filter(c=>c.assigned);
+  if(assigned.length === 0) return;
+  const interval = area().contested ? 37500 : 75000;
+  if(now() - state.lastBattleAt < interval) return;
+  state.lastBattleAt = now();
+
+  const basePower = assigned.reduce((s,c)=>s+c.puhe+c.nokke+c.sisu,0);
+  const yourPower = basePower * crewItemMult();
+  const swing = area().contested ? [0.5,1.0] : [0.55,0.8];
+  const rivalPower = Math.round(yourPower * (swing[0] + Math.random()*swing[1]));
+  const rivalName = pick(RIVALS);
+  const top = assigned.reduce((a,b)=> (a.puhe+a.nokke+a.sisu) > (b.puhe+b.nokke+b.sisu) ? a : b);
+  const swingAmt = area().contested ? 0.22 : 0.15;
+
+  if(yourPower >= rivalPower){
+    state.battleMult = Math.min(2.0, state.battleMult*(1+swingAmt));
+    state.maine = clamp(state.maine+2, 0, 100);
+    addLog(top.name+" tuijotti kunnes "+rivalName+" luovutti ja lähti Ratinaan.");
+    xpGain(6);
+  } else {
+    state.battleMult = Math.max(0.5, state.battleMult*(1-swingAmt*0.6));
+    state.maine = clamp(state.maine-2, 0, 100);
+    addLog(rivalName+" tuli isommalla porukalla. "+top.name+" perääntyi hetkeksi.");
+    xpGain(2);
+  }
+  save();
+}
+
+function tickPassiveIncome(){
+  const assigned = state.crew.filter(c=>c.assigned);
+  if(assigned.length === 0) return;
+  const power = assigned.reduce((s,c)=>s+c.puhe+c.nokke+c.sisu,0) * crewItemMult();
+  const income = power*0.008*state.permMultiplier*state.battleMult;
+  state.pantit += income;
+  state.lifetimePantit += income;
+  state.battleMult += (1-state.battleMult)*0.01;
+}
+
+function tickAutomation(){
+  if(actionsLocked() || modalOpen) return;
+  if(state.autoOwned.dig && state.autoOn.dig) doDig(true);
+  if(state.autoOwned.beg && state.autoOn.beg) doBeg(true);
+  if(state.autoOwned.bum && state.autoOn.bum) doBum(true);
+  if(state.autoOwned.return && state.autoOn.return && area().returnPoint && state.pullot.count>=capacity()) doReturn(true);
+}
+
+/* ============================= RENDER ============================= */
+
+function renderReceipt(){
+  document.getElementById("rPantit").textContent = euro(state.pantit);
+  document.getElementById("rKolikot").textContent = euro(state.kolikot);
+  document.getElementById("rTupakat").textContent = Math.floor(state.tupakat)+" kpl";
+  document.getElementById("rLifetime").textContent = euro(state.lifetimePantit);
+  document.getElementById("rMult").textContent = "×"+state.permMultiplier.toFixed(1);
+}
+
+function renderMaine(){
+  const fill = document.getElementById("maineBarFill");
+  fill.style.width = state.maine+"%";
+  fill.style.backgroundColor = state.maine < 30 ? "var(--vaara)" : (state.maine < 65 ? "var(--amber)" : "var(--ratikka)");
+  document.getElementById("maineNum").textContent = Math.round(state.maine)+" / 100";
+}
+
+function renderAreaTabs(){
+  const wrap = document.getElementById("areaTabs");
+  wrap.innerHTML = "";
+  AREA_ORDER.forEach(key=>{
+    const a = AREAS[key];
+    const unlocked = state.lifetimePantit >= a.unlockAt;
+    const btn = document.createElement("button");
+    btn.className = "area-tab" + (state.area===key ? " active":"") + (!unlocked ? " locked":"");
+    btn.innerHTML = (!unlocked ? '<span class="lockmark">&#128274;</span>' : "") + a.name + (!unlocked ? ' ('+euro(a.unlockAt)+')':"");
+    if(unlocked){
+      btn.onclick = ()=> travelTo(key);
+    }
+    wrap.appendChild(btn);
+  });
+  document.getElementById("areaHeading").textContent = area().name.toUpperCase();
+  document.getElementById("areaDesc").textContent = area().desc;
+}
+
+function travelTo(key){
+  if(key === state.area || state.travelUntil>now()) return;
+  const dur = 2600;
+  state.travelUntil = now()+dur;
+  const badge = document.getElementById("travelBadge");
+  badge.textContent = "Kävelet kohteeseen: "+AREAS[key].name+"…";
+  badge.classList.remove("hidden");
+  renderActionButtons();
+  setTimeout(()=>{
+    state.area = key;
+    badge.classList.add("hidden");
+    addLog("Saavuit paikkaan "+AREAS[key].name+".");
+    render();
+    save();
+  }, dur);
+}
+
+function renderScene(){
+  document.getElementById("sceneBox").querySelector("svg")?.remove();
+  const svg = buildSceneSVG(state.area);
+  document.getElementById("sceneBox").insertAdjacentHTML("afterbegin", svg);
+  const existingBadge = document.getElementById("heatBadge");
+  if(existingBadge) existingBadge.remove();
+  if(duoHeatActive()){
+    const b = document.createElement("div");
+    b.id = "heatBadge";
+    b.className = "heat-badge";
+    b.textContent = "VARTIJA HERMOSTUNUT";
+    document.getElementById("sceneBox").appendChild(b);
+  }
+}
+
+function renderSign(){
+  document.getElementById("signBubble").textContent = SIGN_LINES[signIdx];
+}
+
+function renderCartStatus(){
+  const el = document.getElementById("cartStatus");
+  const cap = capacity();
+  let html = '🛒 Kärryssä <b>'+state.pullot.count+' / '+cap+'</b> pulloa &middot; arvo <b>'+euro(state.pullot.value)+'</b>';
+  if(!area().returnPoint){
+    html += '<div class="cart-hint">Ei palautusautomaattia täällä. Automaatit löytyvät Duolta, Keskustorilta ja Ratinasta.</div>';
+  } else if(state.pullot.count===0){
+    html += '<div class="cart-hint">Kärry tyhjä. Kaiva ensin pulloja.</div>';
+  }
+  el.innerHTML = html;
+}
+
+function renderActionButtons(){
+  const wrap = document.getElementById("actionsRow");
+  wrap.innerHTML = "";
+
+  const locked = actionsLocked();
+  const acts = [
+    {id:"dig", icon:"🍺", title:"Kaiva tynnyristä", desc:"Etsi panttipulloja roskiksesta.", yield:"~"+euro(0.10*digYieldMult()*area().digMod)+"–"+euro(0.40*digYieldMult()*area().digMod), fn:()=>doDig(false), end:state.cooldownEnd.dig, autoKey:"dig", extraDisabled: state.pullot.count>=capacity()},
+    {id:"beg", icon:"🤲", title:"Kerjää kolikoita", desc:"Pyydä ohikulkijoilta pikkurahaa.", yield:"~"+euro(0.05*begYieldMult()*area().begMod)+"–"+euro(0.30*begYieldMult()*area().begMod), fn:()=>doBeg(false), end:state.cooldownEnd.beg, autoKey:"beg"},
+    {id:"bum", icon:"🚬", title:"Bumaa tupakka", desc:"Kysy tupakkaa vakiokasvoilta.", yield:"~1–2 kpl", fn:()=>doBum(false), end:state.cooldownEnd.bum, autoKey:"bum"}
+  ];
+  if(area().returnPoint){
+    acts.push({id:"ret", icon:"♻️", title:"Vie pantille", desc:"Palauta kärryn pullot automaattiin.", yield: state.pullot.count>0 ? euro(state.pullot.value) : "tyhjä", fn:()=>doReturn(false), end:state.cooldownEnd.ret, autoKey:"return", extraDisabled: state.pullot.count<=0});
+  }
+
+  acts.forEach(a=>{
+    const remaining = a.end - now();
+    const total = state.cooldownTotal[a.id] || 1;
+    const cooling = remaining>0;
+    const frac = cooling ? clamp(1-(remaining/total),0,1) : 1;
+
+    const card = document.createElement("div");
+    card.className = "action-card";
+
+    const tapBtn = document.createElement("button");
+    tapBtn.className = "action-tap";
+    tapBtn.disabled = locked || cooling || a.extraDisabled;
+    tapBtn.innerHTML =
+      '<div class="action-icon">'+a.icon+'</div>'+
+      '<div class="action-main"><div class="action-title">'+a.title+'</div><div class="action-desc">'+a.desc+'</div></div>'+
+      '<div class="action-yield">'+(locked ? "ODOTA" : (cooling ? Math.ceil(remaining/1000)+"s" : a.yield))+'</div>';
+    tapBtn.onclick = a.fn;
+    card.appendChild(tapBtn);
+
+    if(state.autoOwned[a.autoKey]){
+      const toggle = document.createElement("button");
+      toggle.className = "auto-toggle" + (state.autoOn[a.autoKey] ? " on" : "");
+      toggle.textContent = state.autoOn[a.autoKey] ? "AUTO\nPÄÄLLÄ" : "AUTO\nPOIS";
+      toggle.style.whiteSpace = "pre";
+      toggle.onclick = ()=>{ state.autoOn[a.autoKey] = !state.autoOn[a.autoKey]; render(); save(); };
+      card.appendChild(toggle);
+    }
+
+    const bar = document.createElement("div");
+    bar.className = "action-cd-bar";
+    bar.style.width = (frac*100)+"%";
+    card.appendChild(bar);
+
+    wrap.appendChild(card);
+  });
+}
+
+function renderTabsNav(){
+  document.querySelectorAll(".tab-btn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.tab===activeTab);
+  });
+}
+
+function renderTabContent(){
+  const wrap = document.getElementById("tabContent");
+  if(activeTab==="kauppa") wrap.innerHTML = renderShopHTML();
+  else if(activeTab==="porukka") wrap.innerHTML = renderCrewHTML();
+  else if(activeTab==="hahmo") wrap.innerHTML = renderHahmoHTML();
+  else if(activeTab==="loki") wrap.innerHTML = renderLogHTML();
+  else wrap.innerHTML = renderPrestigeHTML();
+  bindTabContentEvents();
+}
+
+function renderShopHTML(){
+  let html = '<div class="panel-title">Varusteet</div>';
+  UPGRADES.forEach(u=>{
+    const lvl = upgLevel(u.id);
+    const maxed = lvl >= u.maxLvl;
+    const cost = upgCost(u);
+    const afford = state.pantit >= cost;
+    const isAuto = u.id.startsWith("auto_");
+    html += '<div class="card"><div class="card-row">'+
+      '<div><div class="card-title">'+u.name+(isAuto?'':'<span class="lvl-badge">Lv '+lvl+'/'+u.maxLvl+'</span>')+'</div>'+
+      '<div class="card-desc">'+u.desc+'</div></div>'+
+      '<button class="buy-btn" data-upg="'+u.id+'" '+((maxed||!afford)?"disabled":"")+'>'+(maxed?(isAuto?"KÄYTÖSSÄ":"MAX"):euro(cost))+'</button>'+
+      '</div></div>';
+  });
+  return html;
+}
+
+function renderCrewHTML(){
+  const assignedCount = state.crew.filter(c=>c.assigned).length;
+  let html = '<div class="crew-summary">Vahdissa <b>'+assignedCount+' / '+maxAssigned()+'</b> tyyppiä. '+
+    (assignedCount>0 ? 'Tuovat taustatuloa ja pitävät rivit tolkussa kilpailevia jengejä vastaan.' : 'Ei ketään vahdissa &mdash; rekrytoi joku alta.') +
+    '<br>Jengin muoti juuri nyt: <b>×'+state.battleMult.toFixed(2)+'</b></div>';
+
+  html += '<div class="panel-title">Oma porukka</div>';
+  if(state.crew.length===0){
+    html += '<div class="log-empty">Ei vielä ketään. Rekrytoi alta tupakoilla.</div>';
+  } else {
+    state.crew.forEach(c=>{
+      html += '<div class="card"><div class="card-row">'+
+        '<div><div class="card-title">'+c.name+'</div>'+
+        '<div class="crew-stats"><span>PUHE <b>'+c.puhe+'</b></span><span>NOKKE <b>'+c.nokke+'</b></span><span>SISU <b>'+c.sisu+'</b></span></div></div>'+
+        '<button class="assign-toggle '+(c.assigned?"on":"")+'" data-crewtoggle="'+c.id+'">'+(c.assigned?"VAHDISSA":"KOTONA")+'</button>'+
+        '</div></div>';
+    });
+  }
+
+  html += '<div class="panel-title" style="margin-top:16px;">Rekrytoitavissa</div>';
+  RECRUITS.forEach(r=>{
+    if(state.crew.some(c=>c.id===r.id)) return;
+    const crewLocked = r.requireCrew && state.crew.length < r.requireCrew;
+    const areaLocked = r.requireAreaUnlocked && state.lifetimePantit < AREAS[r.requireAreaUnlocked].unlockAt;
+    const locked = crewLocked || areaLocked;
+    const afford = state.tupakat >= r.costTupakat && state.pantit >= r.costPantit;
+    let costLabel = r.costTupakat+" tupakkaa";
+    if(r.costPantit>0) costLabel += " + "+euro(r.costPantit);
+    let lockedMsg = "";
+    if(crewLocked) lockedMsg = "Vaatii vähintään "+r.requireCrew+" muuta porukassa.";
+    else if(areaLocked) lockedMsg = "Vaatii alueen "+AREAS[r.requireAreaUnlocked].name+" avaamisen.";
+    html += '<div class="card"><div class="card-row">'+
+      '<div><div class="card-title">'+r.name+'</div><div class="card-desc">'+(locked ? lockedMsg : r.blurb)+'</div>'+
+      '<div class="crew-stats"><span>PUHE <b>'+r.puhe+'</b></span><span>NOKKE <b>'+r.nokke+'</b></span><span>SISU <b>'+r.sisu+'</b></span></div></div>'+
+      '<button class="buy-btn" data-recruit="'+r.id+'" '+((locked||!afford)?"disabled":"")+'>'+costLabel+'</button>'+
+      '</div></div>';
+  });
+  return html;
+}
+
+function renderHahmoHTML(){
+  const xpNow = state.xp;
+  const need = xpNeeded(state.level);
+  const pct = clamp((xpNow/need)*100, 0, 100);
+  let html = '<div class="panel-title">Hahmo</div>';
+  html += '<div class="card">'+
+    '<div class="card-row"><div><div class="card-title">Taso '+state.level+'</div>'+
+    '<div class="card-desc">Kokemus kasvattaa kaikkia tuottoja pysyvästi. Nyt ×'+charMult().toFixed(2)+'.</div></div></div>'+
+    '<div class="maine-bar" style="margin-top:8px;"><div class="maine-bar-fill" style="width:'+pct+'%;background-color:var(--kela);"></div></div>'+
+    '<div class="card-stats" style="margin-top:4px;">'+Math.floor(xpNow)+' / '+need+' XP</div>'+
+    '</div>';
+
+  html += '<div class="panel-title" style="margin-top:16px;">Löydetyt esineet</div>';
+  if(state.items.length===0){
+    html += '<div class="log-empty">Ei vielä mitään. Joskus jotain löytyy sattumalta kentältä.</div>';
+  } else {
+    state.items.forEach(id=>{
+      const it = ITEMS_POOL.find(x=>x.id===id);
+      if(!it) return;
+      html += '<div class="card"><div class="card-title">'+it.name+'</div><div class="card-desc">'+it.desc+'</div></div>';
+    });
+    const left = ITEMS_POOL.length - state.items.length;
+    if(left>0) html += '<div class="log-empty">'+left+' esinettä vielä löytämättä.</div>';
+  }
+  return html;
+}
+
+function renderLogHTML(){
+  let html = '<div class="panel-title">Tapahtumaloki</div><div class="log-list">';
+  if(state.log.length===0){
+    html += '<div class="log-empty">Ei vielä mitään. Ala kaivamaan.</div>';
+  } else {
+    state.log.slice(0,40).forEach(e=>{
+      const time = new Date(e.t).toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"});
+      html += '<div class="log-entry"><span class="log-time">'+time+'</span><span>'+e.msg+'</span></div>';
+    });
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderPrestigeHTML(){
+  const newSince = state.lifetimePantit - state.lastPrestigePantit;
+  const canGo = newSince >= 20;
+  const gain = Math.max(0.1, Math.floor(newSince/50)*0.1);
+  let html = '<div class="panel-title">Uusi Alku</div>';
+  html += '<div class="prestige-box">'+
+    '<div>Nykyinen kerroin: <span class="prestige-num">×'+state.permMultiplier.toFixed(1)+'</span></div>'+
+    '<div style="font-size:12px;color:var(--sumu-dim);margin-top:6px;line-height:1.5;">'+
+    'Kun tilanne menee riittävän huonoksi, herräät jossain uudessa. Pantit, kolikot, tupakat, kärry ja porukka nollautuvat, mutta kartta, taso ja maine pysyvät suunnilleen ennallaan, ja saat pysyvän kertoimen kaikkeen ansaittuun.'+
+    '</div>'+
+    '<div style="font-size:12px;margin-top:8px;">Uutta pantti-ansiota edellisen alun jälkeen: <b>'+euro(newSince)+'</b> '+(canGo ? '(tuo ×'+gain.toFixed(1)+' lisää)' : '(tarvitset vähintään 20,00 € päästäksesi uuteen alkuun)')+'</div>'+
+    '<button class="prestige-btn" id="prestigeBtn" '+(canGo?"":"disabled")+'>Uusi Alku</button>'+
+    '</div>';
+  html += '<button class="reset-link" id="hardResetBtn">Tyhjennä koko tallennus</button>';
+  return html;
+}
+
+function bindTabContentEvents(){
+  document.querySelectorAll("[data-upg]").forEach(btn=>{
+    btn.onclick = ()=> buyUpgrade(btn.getAttribute("data-upg"));
+  });
+  document.querySelectorAll("[data-recruit]").forEach(btn=>{
+    btn.onclick = ()=> recruit(btn.getAttribute("data-recruit"));
+  });
+  document.querySelectorAll("[data-crewtoggle]").forEach(btn=>{
+    btn.onclick = ()=> toggleAssign(btn.getAttribute("data-crewtoggle"));
+  });
+  const prestigeBtn = document.getElementById("prestigeBtn");
+  if(prestigeBtn){
+    prestigeBtn.textContent = prestigeConfirming ? "Oletko varma? Napauta uudelleen" : "Uusi Alku";
+    prestigeBtn.classList.toggle("confirming", prestigeConfirming);
+    prestigeBtn.onclick = ()=>{
+      if(prestigeConfirming){ doPrestige(); prestigeConfirming=false; }
+      else { prestigeConfirming=true; renderTabContent(); }
+    };
+  }
+  const hardReset = document.getElementById("hardResetBtn");
+  if(hardReset){
+    hardReset.onclick = ()=> hardReset_();
+  }
+}
+
+function buyUpgrade(id){
+  const u = upgDef(id);
+  const lvl = upgLevel(id);
+  if(lvl >= u.maxLvl) return;
+  const cost = upgCost(u);
+  if(state.pantit < cost) return;
+  state.pantit -= cost;
+  state.upgrades[id] = lvl+1;
+  if(u.stat.startsWith("auto_")){
+    const key = u.stat.replace("auto_","");
+    state.autoOwned[key] = true;
+    addLog("Otit käyttöön: "+u.name+". Löydät päälle/pois-kytkimen toiminnon vierestä.");
+  } else {
+    addLog("Ostit tason "+(lvl+1)+" varusteen: "+u.name+".");
+  }
+  render();
+  save();
+}
+
+function recruit(id){
+  const r = RECRUITS.find(x=>x.id===id);
+  if(state.crew.some(c=>c.id===id)) return;
+  if(r.requireCrew && state.crew.length < r.requireCrew) return;
+  if(r.requireAreaUnlocked && state.lifetimePantit < AREAS[r.requireAreaUnlocked].unlockAt) return;
+  if(state.tupakat < r.costTupakat || state.pantit < r.costPantit) return;
+  state.tupakat -= r.costTupakat;
+  state.pantit -= r.costPantit;
+  state.crew.push({id:r.id, name:r.name, puhe:r.puhe, nokke:r.nokke, sisu:r.sisu, assigned:false});
+  addLog(r.name+" liittyy porukkaan.");
+  render();
+  save();
+}
+
+function toggleAssign(id){
+  const c = state.crew.find(x=>x.id===id);
+  if(!c) return;
+  if(!c.assigned){
+    const assignedCount = state.crew.filter(x=>x.assigned).length;
+    if(assignedCount >= maxAssigned()){
+      addLog("Ei tilaa vahdissa juuri nyt. Osta lisää paikkoja kaupasta.");
+      renderTabContent();
+      return;
+    }
+  }
+  c.assigned = !c.assigned;
+  render();
+  save();
+}
+
+function doPrestige(){
+  const newSince = state.lifetimePantit - state.lastPrestigePantit;
+  if(newSince < 20) return;
+  const gain = Math.max(0.1, Math.floor(newSince/50)*0.1);
+  state.permMultiplier = Math.round((state.permMultiplier+gain)*10)/10;
+  state.lastPrestigePantit = state.lifetimePantit;
+  state.uusiAlkuCount += 1;
+  state.pantit = 0; state.kolikot = 0; state.tupakat = 0;
+  state.pullot = {count:0, value:0};
+  state.crew = [];
+  state.upgrades = {karry:0,kyltti:0,pipo:0,silma:0,crewslot:0};
+  state.autoOwned = {dig:false,beg:false,bum:false,return:false};
+  state.autoOn = {dig:false,beg:false,bum:false,return:false};
+  state.battleMult = 1;
+  state.maine = Math.round((state.maine+50)/2);
+  state.cooldownEnd = {dig:0,beg:0,bum:0,ret:0};
+  state.debuffUntil = 0; state.duoHeatUntil = 0; state.buffUntil = 0;
+
+  const wake = pick([
+    "Heräät ambulanssin penkiltä. Joku on jo maksanut kyydin.",
+    "Heräät putkasta. Kello on kolme ja joku vislaa käytävässä.",
+    "Heräät puistonpenkiltä aamukasteeseen. Uusi päivä, samat penkit.",
+    "Sosiaalityöntekijä soittaa: \"aloitetaan puhtaalta pöydältä\"."
+  ]);
+  addLog(wake+" Kerroin nyt ×"+state.permMultiplier.toFixed(1)+".");
+  render();
+  save();
+}
+
+function hardReset_(){
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  storageDelete("save").catch(()=>{});
+  render();
+  save();
+}
+
+/* ============================= SVG SCENES ============================= */
+
+function buildSceneSVG(key){
+  const common = 'viewBox="0 0 600 230" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"';
+  if(key==="duo"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="230" fill="#3a3d44"/>'+
+      '<rect y="150" width="600" height="80" fill="#2b2d32"/>'+
+      '<rect x="40" y="40" width="240" height="115" fill="#4a4d55"/>'+
+      '<rect x="40" y="40" width="240" height="10" fill="#22957a"/>'+
+      '<text x="52" y="35" fill="#e4e2d8" font-family="Oswald, sans-serif" font-size="20" letter-spacing="2">DUO</text>'+
+      genWindows(52,60,220,70,26,18,5,4)+
+      '<line x1="0" y1="188" x2="600" y2="188" stroke="#6b6e76" stroke-width="3"/>'+
+      '<line x1="0" y1="196" x2="600" y2="196" stroke="#6b6e76" stroke-width="3"/>'+
+      '<g class="tram-move"><rect x="330" y="150" width="120" height="34" rx="4" fill="#22957a"/>'+
+      '<rect x="342" y="158" width="26" height="16" fill="#dfeee9"/><rect x="378" y="158" width="26" height="16" fill="#dfeee9"/><rect x="414" y="158" width="26" height="16" fill="#dfeee9"/>'+
+      '<circle cx="350" cy="186" r="6" fill="#1b1c20"/><circle cx="430" cy="186" r="6" fill="#1b1c20"/></g>'+
+      '<rect x="20" y="176" width="26" height="30" rx="3" fill="#585b62"/><rect x="20" y="176" width="26" height="6" fill="#3d3f44"/>'+
+      benchSVG(470,182)+
+      birchSVG(505,60,0.85)+
+      '</svg>';
+  }
+  if(key==="ranta"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="120" fill="#4a5560"/>'+
+      '<rect y="120" width="600" height="110" fill="#3b6f7c"/>'+
+      waveLines()+
+      '<rect y="196" width="600" height="34" fill="#4d5940"/>'+
+      reedsSVG(60,190)+reedsSVG(500,192)+reedsSVG(260,198)+
+      birchSVG(120,120,1)+birchSVG(430,110,0.8)+
+      '</svg>';
+  }
+  if(key==="laituri"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="110" fill="#525f6a"/>'+
+      '<rect y="110" width="600" height="120" fill="#345a68"/>'+
+      waveLines()+
+      pierSVG()+
+      birchSVG(60,90,0.7)+
+      '</svg>';
+  }
+  if(key==="ibiza"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="90" fill="#6fa9c9"/>'+
+      '<circle cx="500" cy="45" r="26" fill="#e9c15a"/>'+
+      '<rect y="90" width="600" height="20" fill="#3b7d95"/>'+
+      '<rect y="110" width="600" height="120" fill="#d8c48f"/>'+
+      umbrellaSVG(120,150,"#c0503f")+umbrellaSVG(240,175,"#22957a")+umbrellaSVG(370,155,"#d9a441")+
+      '<rect x="60" y="200" width="60" height="14" rx="3" fill="#ece3cc" opacity="0.8"/>'+
+      '<rect x="440" y="205" width="70" height="14" rx="3" fill="#ece3cc" opacity="0.7"/>'+
+      '</svg>';
+  }
+  if(key==="keskustori"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="230" fill="#454850"/>'+
+      '<rect y="140" width="600" height="90" fill="#5b5d63"/>'+
+      '<rect x="30" y="40" width="200" height="115" fill="#7a4a3a"/>'+
+      '<rect x="30" y="40" width="200" height="10" fill="#d9a441"/>'+
+      genWindows(42,58,180,70,22,16,6,4)+
+      flagSVG(260,50)+flagSVG(285,45)+flagSVG(310,52)+
+      fountainSVG(440,170)+
+      '<circle cx="120" cy="200" r="3" fill="#77756f"/><circle cx="132" cy="204" r="3" fill="#77756f"/><circle cx="108" cy="206" r="3" fill="#77756f"/>'+
+      '</svg>';
+  }
+  if(key==="koskipuisto"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="110" fill="#454850"/>'+
+      '<rect x="60" y="30" width="220" height="90" fill="#6b3a32"/>'+
+      genWindows(72,44,200,60,18,14,7,3)+
+      chimneySVG(260,0)+
+      '<rect y="110" width="600" height="60" fill="#2e6470"/>'+
+      rapidsSVG()+
+      '<rect y="168" width="600" height="62" fill="#4d5940"/>'+
+      benchSVG(420,196)+
+      birchSVG(90,150,0.9)+birchSVG(500,155,0.75)+
+      '</svg>';
+  }
+  if(key==="ratina"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="230" fill="#3a3d44"/>'+
+      '<rect x="60" y="30" width="300" height="130" fill="#3d5a63"/>'+
+      genWindows(72,44,280,110,24,20,8,4,"#a9d3de")+
+      '<line x1="0" y1="188" x2="600" y2="188" stroke="#6b6e76" stroke-width="3"/>'+
+      '<line x1="0" y1="196" x2="600" y2="196" stroke="#6b6e76" stroke-width="3"/>'+
+      '<rect y="196" width="600" height="34" fill="#2b2d32"/>'+
+      vendingMachineSVG(440,150)+
+      birchSVG(30,120,0.7)+
+      '</svg>';
+  }
+  // finlayson
+  return '<svg '+common+'>'+
+    '<rect width="600" height="230" fill="#4a3f3a"/>'+
+    '<rect x="20" y="50" width="360" height="110" fill="#7a4a3a"/>'+
+    genWindows(34,64,336,70,20,44,10,1)+
+    chimneySVG(400,0)+
+    '<rect y="160" width="600" height="70" fill="#3a3530"/>'+
+    lightsSVG()+
+    cafeTableSVG(120,196)+cafeTableSVG(220,204)+cafeTableSVG(320,192)+
+    '</svg>';
+}
+
+function genWindows(x,y,w,h,cw,ch,cols,rows,color){
+  let s = "";
+  const gx = (w-cols*cw)/(cols+1);
+  const gy = (h-rows*ch)/(rows+1);
+  const fill = color || "#2b2d32";
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const wx = x+gx+(cw+gx)*c;
+      const wy = y+gy+(ch+gy)*r;
+      s += '<rect x="'+wx+'" y="'+wy+'" width="'+cw+'" height="'+ch+'" fill="'+fill+'"/>';
+    }
+  }
+  return s;
+}
+function benchSVG(x,y){
+  return '<g><rect x="'+x+'" y="'+y+'" width="70" height="6" fill="#8a6a45"/>'+
+    '<rect x="'+x+'" y="'+(y+12)+'" width="70" height="6" fill="#8a6a45"/>'+
+    '<rect x="'+x+'" y="'+y+'" width="6" height="26" fill="#555"/>'+
+    '<rect x="'+(x+64)+'" y="'+y+'" width="6" height="26" fill="#555"/></g>';
+}
+function birchSVG(x,y,scale){
+  return '<g class="sway" transform="translate('+x+','+y+') scale('+scale+')">'+
+    '<rect x="-3" y="0" width="6" height="90" fill="#cfc9b8"/>'+
+    '<rect x="-3" y="20" width="6" height="6" fill="#2b2d32"/><rect x="-3" y="45" width="6" height="6" fill="#2b2d32"/>'+
+    '<ellipse cx="-18" cy="-6" rx="30" ry="22" fill="#7f9457" opacity="0.9"/>'+
+    '<ellipse cx="16" cy="-16" rx="26" ry="20" fill="#8fa864" opacity="0.9"/>'+
+    '<ellipse cx="0" cy="-28" rx="22" ry="18" fill="#7f9457" opacity="0.85"/>'+
+    '</g>';
+}
+function waveLines(){
+  let s = "";
+  for(let i=0;i<5;i++){
+    s += '<path d="M0 '+(140+i*18)+' Q 30 '+(134+i*18)+' 60 '+(140+i*18)+' T 120 '+(140+i*18)+' T 180 '+(140+i*18)+' T 240 '+(140+i*18)+' T 300 '+(140+i*18)+' T 360 '+(140+i*18)+' T 420 '+(140+i*18)+' T 480 '+(140+i*18)+' T 540 '+(140+i*18)+' T 600 '+(140+i*18)+'" stroke="#dfeef0" stroke-width="1.5" fill="none" opacity="0.25"/>';
+  }
+  return s;
+}
+function reedsSVG(x,y){
+  let s = '<g class="sway" transform="translate('+x+','+y+')">';
+  for(let i=0;i<7;i++){
+    s += '<rect x="'+(i*6)+'" y="0" width="2.5" height="'+(30+ (i%3)*8)+'" fill="#5c6b3f" transform="translate(0,'+(-((i%3)*8))+')"/>';
+  }
+  s += '</g>';
+  return s;
+}
+function pierSVG(){
+  let s = '<g>';
+  s += '<polygon points="220,150 380,150 420,230 180,230" fill="#7a5a38"/>';
+  for(let i=0;i<9;i++){
+    const t = i/8;
+    const xTop = 220+t*160;
+    const xBot = 180+t*240;
+    s += '<line x1="'+xTop+'" y1="150" x2="'+xBot+'" y2="230" stroke="#5c4126" stroke-width="2"/>';
+  }
+  s += '</g>';
+  return s;
+}
+function umbrellaSVG(x,y,color){
+  return '<g transform="translate('+x+','+y+')">'+
+    '<rect x="-2" y="0" width="4" height="40" fill="#efe6cf"/>'+
+    '<path d="M -36 0 Q 0 -34 36 0 Z" fill="'+color+'"/>'+
+    '</g>';
+}
+function flagSVG(x,y){
+  return '<g transform="translate('+x+','+y+')">'+
+    '<rect x="0" y="0" width="2" height="70" fill="#8a8a8a"/>'+
+    '<polygon points="2,4 26,10 2,16" fill="#22957a" class="sway"/>'+
+    '</g>';
+}
+function fountainSVG(x,y){
+  return '<g transform="translate('+x+','+y+')">'+
+    '<ellipse cx="0" cy="0" rx="40" ry="12" fill="#6b6e76"/>'+
+    '<ellipse cx="0" cy="-3" rx="34" ry="9" fill="#3f7d8c"/>'+
+    '<path d="M0 -3 L0 -30" stroke="#dfeef0" stroke-width="2" opacity="0.6"/>'+
+    '<path d="M0 -20 L-10 -3" stroke="#dfeef0" stroke-width="1.5" opacity="0.5"/>'+
+    '<path d="M0 -20 L10 -3" stroke="#dfeef0" stroke-width="1.5" opacity="0.5"/>'+
+    '</g>';
+}
+function chimneySVG(x,yOffset){
+  return '<g transform="translate('+x+','+(yOffset||0)+')">'+
+    '<rect x="0" y="0" width="20" height="90" fill="#5c3a30"/>'+
+    '<rect x="-3" y="0" width="26" height="8" fill="#3a2620"/>'+
+    '</g>';
+}
+function rapidsSVG(){
+  let s = "";
+  for(let i=0;i<6;i++){
+    s += '<path d="M0 '+(120+i*8)+' Q 40 '+(112+i*8)+' 80 '+(120+i*8)+' T 160 '+(120+i*8)+' T 240 '+(120+i*8)+' T 320 '+(120+i*8)+' T 400 '+(120+i*8)+' T 480 '+(120+i*8)+' T 560 '+(120+i*8)+' T 600 '+(120+i*8)+'" stroke="#eaf6f2" stroke-width="1.8" fill="none" opacity="0.35"/>';
+  }
+  return s;
+}
+function vendingMachineSVG(x,y){
+  return '<g transform="translate('+x+','+y+')">'+
+    '<rect x="0" y="0" width="46" height="70" rx="3" fill="#c9c4b2"/>'+
+    '<rect x="6" y="8" width="34" height="26" fill="#2b2d32"/>'+
+    '<rect x="6" y="8" width="34" height="26" fill="#22957a" opacity="0.25"/>'+
+    '<rect x="10" y="42" width="26" height="4" fill="#77756f"/>'+
+    '<rect x="10" y="50" width="26" height="4" fill="#77756f"/>'+
+    '<circle cx="38" cy="60" r="3" fill="#d9a441"/>'+
+    '</g>';
+}
+function lightsSVG(){
+  let s = '<g class="flicker">';
+  for(let i=0;i<12;i++){
+    const cx = 30+i*48;
+    s += '<circle cx="'+cx+'" cy="'+(150+Math.sin(i)*4)+'" r="3" fill="#e9c15a"/>';
+  }
+  s += '<path d="M0 150 Q 300 130 600 150" stroke="#3a3530" stroke-width="1.5" fill="none"/>';
+  s += '</g>';
+  return s;
+}
+function cafeTableSVG(x,y){
+  return '<g transform="translate('+x+','+y+')">'+
+    '<ellipse cx="0" cy="18" rx="16" ry="4" fill="#22201c" opacity="0.4"/>'+
+    '<rect x="-1.5" y="0" width="3" height="16" fill="#5c4126"/>'+
+    '<ellipse cx="0" cy="0" rx="16" ry="6" fill="#7a5a38"/>'+
+    '</g>';
+}
+
+/* ============================= TICK / RENDER LOOP ============================= */
+
+function render(){
+  renderReceipt();
+  renderMaine();
+  renderAreaTabs();
+  renderScene();
+  renderSign();
+  renderCartStatus();
+  renderActionButtons();
+  renderTabsNav();
+  renderTabContent();
+}
+
+function tick(){
+  tickPassiveIncome();
+  tickCrewBattle();
+  tickAmbientEvents();
+  tickAutomation();
+  renderReceipt();
+  renderMaine();
+  renderCartStatus();
+  renderActionButtons();
+  if(activeTab==="porukka" || activeTab==="kauppa" || activeTab==="hahmo") renderTabContent();
+  save();
+}
+
+setInterval(tick, 1000);
+setInterval(()=>{ signIdx = (signIdx+1)%SIGN_LINES.length; renderSign(); }, 9000);
+
+/* ============================= SAVE / LOAD (works standalone or inside claude.ai) ============================= */
+
+async function storageSet(key, value){
+  if(typeof window.storage !== "undefined" && window.storage && typeof window.storage.set === "function"){
+    try{ await window.storage.set(key, value, false); return; }catch(e){ /* fall through */ }
+  }
+  try{ localStorage.setItem(key, value); }catch(e){ /* storage unavailable */ }
+}
+async function storageGetValue(key){
+  if(typeof window.storage !== "undefined" && window.storage && typeof window.storage.get === "function"){
+    try{
+      const r = await window.storage.get(key, false);
+      if(r) return r.value;
+    }catch(e){ /* fall through */ }
+  }
+  try{ return localStorage.getItem(key); }catch(e){ return null; }
+}
+async function storageDelete(key){
+  if(typeof window.storage !== "undefined" && window.storage && typeof window.storage.delete === "function"){
+    try{ await window.storage.delete(key, false); }catch(e){ /* ignore */ }
+  }
+  try{ localStorage.removeItem(key); }catch(e){ /* ignore */ }
+}
+
+let saveTimer = null;
+function save(){
+  if(saveTimer) return;
+  saveTimer = setTimeout(async ()=>{
+    saveTimer = null;
+    await storageSet("herwood-save", JSON.stringify(state));
+  }, 4000);
+}
+
+async function load(){
+  try{
+    const value = await storageGetValue("herwood-save");
+    if(value){
+      const loaded = JSON.parse(value);
+      state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), loaded);
+      state.pullot = Object.assign({count:0,value:0}, loaded.pullot);
+      state.upgrades = Object.assign({karry:0,kyltti:0,pipo:0,silma:0,crewslot:0}, loaded.upgrades);
+      state.autoOwned = Object.assign({dig:false,beg:false,bum:false,return:false}, loaded.autoOwned);
+      state.autoOn = Object.assign({dig:false,beg:false,bum:false,return:false}, loaded.autoOn);
+      state.debuffUntil = 0; state.duoHeatUntil = 0; state.travelUntil = 0;
+      state.cooldownEnd = {dig:0,beg:0,bum:0,ret:0};
+      if(!AREAS[state.area]) state.area = "duo";
+    }
+  }catch(e){ /* no save yet */ }
+}
+
+/* ============================= INIT ============================= */
+
+function bindStaticEvents(){
+  document.querySelectorAll(".tab-btn").forEach(b=>{
+    b.onclick = ()=>{ activeTab = b.dataset.tab; prestigeConfirming=false; renderTabsNav(); renderTabContent(); };
+  });
+}
+
+(async function init(){
+  await load();
+  bindStaticEvents();
+  render();
+  document.getElementById("loadingVeil").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(()=>{ /* offline support optional */ });
+  }
+})();
+
+})();
+</script>
+</body>
+</html>
