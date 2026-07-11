@@ -1,7 +1,15 @@
 // Herwood Blues Service Worker
-// Provides offline support and enables PWA install on render.com and elsewhere.
+// Provides offline support and enables PWA install.
+//
+// NOTE (migration 2026-07-11):
+// The app is being moved to a Vite + TypeScript modular structure.
+// Currently the legacy index.html (with embedded game) is still the delivered app.
+// CORE_ASSETS and cache strategy will be updated when the built entry point
+// moves fully into dist/ and we start using hashed asset names.
+//
+// Until then this SW continues to serve the root static shell.
 
-const CACHE_NAME = 'herwood-blues-v2';
+const CACHE_NAME = 'herwood-blues-v3'; // bumped for migration awareness
 const CORE_ASSETS = [
   './',
   './index.html',

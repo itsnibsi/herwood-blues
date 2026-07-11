@@ -44,7 +44,11 @@ All items below are pending **except** the first (tooling exists but is not yet 
   - Started with `src/game/mechanics.ts` (pure rollBottle + value computation).
   - Full action functions (doDig etc.) and tick systems still to port.
 - [ ] Move DOM rendering into focused UI modules.
-- [ ] Keep PWA manifest and service worker working with built output.
+- [~] Keep PWA manifest and service worker working with built output.
+  - Added migration note + cache bump (v3) to sw.js.
+  - Vite currently processes the legacy HTML + referenced icons/manifest (hashed in dist).
+  - Real update of SW precache list + registration will happen when we switch the primary entry point to the bundled app.
+  - Tracked for later.
 - [~] Add smoke tests or compile-time checks for migration and core economy rules.
   - Created `src/game/smoke.ts` with import-time assertions:
     - Data shape (area count, upgrade/recruit/item counts)

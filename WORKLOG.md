@@ -71,3 +71,8 @@ Full details were captured in the review. Future work will be done in small incr
   - Directly addresses "Add smoke tests or compile-time checks" item.
   - Small step toward moving actions out of the giant render/tick soup.
 
+- **PWA / build compatibility progress**:
+  - Updated sw.js with clear migration note and bumped CACHE_NAME.
+  - Observed that Vite asset handling for icons/manifest works for the current legacy build.
+  - Full SW rewrite deferred until we change the served app shell / entry point.
+
