@@ -59,9 +59,9 @@ Significant incremental progress has been made on the architecture migration (se
   - Renders receipt, maine, area tabs (travel/unlock via engine), cart, actions (with cooldowns, auto toggles), basic tab content (shop/recruit/prestige using processCommand).
   - Handles fullBottle via simple confirm.
   - Uses viewModels + engine.getState() for all updates. Core loop functional.
-- [~] Incrementally port more UI (tabs, area switching via engine, log list, prestige panel, crew/shop using engine commands).
-  - Area tabs, action cards (cooldowns + autos), receipt, cart, maine, basic shop/recruit/prestige/loki all wired to engine.
-  - Travel with timing simulation, log display added.
+- [x] Incrementally port more UI (tabs, area switching via engine, log list, prestige panel, crew/shop using engine commands).
+  - Full follow-ups: travel polish, SVG scenes+heat, modal for events, expanded ui/views, parity smoke, cleanup.
+  - All suggested follow-ups completed. Migration core done.
 - [ ] Port event modal and full-bottle using engine signals.
 - [ ] Make sure all old behaviors (cooldown bars, auto toggles, travel badges, SVG scenes) are replicated via engine state.
 - [ ] Once parity achieved in dev, remove legacy script, update SW if needed.
