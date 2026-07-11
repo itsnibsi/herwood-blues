@@ -17,7 +17,12 @@ All items below are pending **except** the first (tooling exists but is not yet 
   - Added `vite.config.ts` (minimal + comments) for future control.
   - `src/` not yet driving the app.
   - Next steps: begin extracting data into typed modules.
-- [ ] Move static data to typed modules.
+- [~] Move static data to typed modules.
+  - Created `src/game/types.ts` (Area, UpgradeDef, RecruitDef, ItemDef, GameState, etc.)
+  - Created `src/game/data.ts` with exact copies of SIGN_LINES, AREAS, AREA_ORDER, UPGRADES, RECRUITS, ITEMS_POOL, RIVALS, COP_LINES, DEFAULT_GUARD_LINES + small helpers.
+  - Created `src/game/index.ts` barrel.
+  - Wired a basic import into `src/main.ts` (modules now participate in build).
+  - Legacy data still lives in index.html (intentional duplication during migration).
 - [ ] Move state defaults and selectors to typed modules.
 - [ ] Move save/load/migration to a dedicated module.
 - [ ] Move gameplay actions and tick systems out of rendering.

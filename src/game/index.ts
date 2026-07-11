@@ -1,0 +1,5 @@
+// Barrel file for game modules.
+// During incremental migration we will re-export key pieces here.
+
+export * from './types';
+export * from './data';

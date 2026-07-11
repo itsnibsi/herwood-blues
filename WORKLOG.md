@@ -46,4 +46,10 @@ Full details were captured in the review. Future work will be done in small incr
 - Added `vite.config.ts` (minimal, well-commented) as first concrete setup improvement.
 - Confirmed `npm run check && npm run build` remain clean.
 - This gives us a place to evolve build behavior safely as we extract modules and eventually change the app entry point.
+- **First data extraction step**:
+  - `src/game/types.ts` — core interfaces (Area, UpgradeDef, RecruitDef, CrewMember, GameState, SavedState, etc.)
+  - `src/game/data.ts` — all static data extracted verbatim from the legacy script (AREAS + order, UPGRADES, RECRUITS, ITEMS_POOL, SIGN_LINES, constants).
+  - Barrel + import in main.ts so the new modules are part of the TS graph.
+  - Still 100% duplication with index.html — this is expected and safe during incremental port.
+  - Build + check remain green. No behavior change.
 
