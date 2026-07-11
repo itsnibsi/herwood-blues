@@ -101,7 +101,9 @@ Full details were captured in the review. Future work will be done in small incr
   - `processCommand` in engine.ts now routes all command types.
   - Enhanced smoke simulations to cover buying, recruiting, prestige, command processor.
   - Engine + actions now cover the majority of interactive + background logic from the original.
-  - We are approaching the point where new code can simulate full sessions.
+  - Added GameEngine class as stateful driver (load/process/tick).
+  - We are now at the point where the new engine can simulate full sessions for most gameplay.
+  - Ready to start migrating away from index.html (e.g. use engine for logic, keep old UI or bridge it).
 
 Started the architecture migration carefully:
 

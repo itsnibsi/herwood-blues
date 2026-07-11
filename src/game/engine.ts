@@ -155,3 +155,56 @@ export function runTicks(state: GameState, seconds: number): EngineTickResult {
 
   return { newState: current, logs: allLogs };
 }
+
+/**
+ * Engine class - stateful wrapper around the simulation.
+ * This is the piece that can eventually replace the global state + tick in the old code.
+ * It keeps current state, can process commands, advance time, and integrate with save.
+ */
+export class GameEngine {
+  private state: GameState;
+  private logs: string[] = [];
+
+  constructor(initial?: GameState) {
+    this.state = initial ? cloneState(initial) : cloneState({} as any); // caller should load
+  }
+
+  load(state: GameState) {
+    this.state = cloneState(state);
+    this.logs = [];
+  }
+
+  getState(): GameState {
+    return cloneState(this.state);
+  }
+
+  process(cmd: PlayerCommand): { logs: string[]; triggeredEvent?: string | null; success?: boolean } {
+    const res = processCommand(this.state, cmd);
+    this.state = res.newState;
+    this.logs.push(...res.logs);
+    return { logs: res.logs, triggeredEvent: res.triggeredEvent, success: res.success };
+  }
+
+  tick(): EngineTickResult {
+    const res = runTick(this.state);
+    this.state = res.newState;
+    this.logs.push(...res.logs);
+    return res;
+  }
+
+  runTicks(seconds: number): EngineTickResult {
+    const res = runTicks(this.state, seconds);
+    this.state = res.newState;
+    this.logs.push(...res.logs);
+    return res;
+  }
+
+  getRecentLogs(n = 10): string[] {
+    return this.logs.slice(-n);
+  }
+
+  // Convenience
+  applyPlayerAction(action: PlayerAction) {
+    return this.process({ type: action } as PlayerCommand);
+  }
+}

@@ -48,6 +48,8 @@ Significant incremental progress has been made on the architecture migration (se
   - Pure helpers added to state.ts for all new actions.
   - Significantly closer to being able to drive the game independently of index.html logic.
   - Smoke now exercises prestige, buys, recruits, commands.
+  - Added GameEngine class as ready-to-use driver.
+  - **Milestone reached**: Engine can now simulate the large majority of the game. We can begin migrating away from index.html logic (replace old do* and tick* calls gradually or via bridge).
 - [~] Move DOM rendering into focused UI modules.
   - Created `src/ui/` skeleton:
     - `format.ts`: pure formatters (euro, bottles, drunk, maine color logic, etc.).

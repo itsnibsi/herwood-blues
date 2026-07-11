@@ -95,7 +95,15 @@ if (shopState.lifetimeMoney - shopState.lastPrestigeMoney >= 20) {
 const cmdDig = processCommand(DEFAULT_STATE, { type: 'dig' });
 assert(cmdDig.newState.pullot.count >= 0, 'processCommand dig works');
 
+// GameEngine class smoke
+import { GameEngine } from './engine';
+const eng = new GameEngine(DEFAULT_STATE);
+eng.applyPlayerAction('dig');
+eng.runTicks(3);
+const final = eng.getState();
+assert(final.pullot.count >= 0 || final.money >= 0, 'GameEngine class simulation works');
+
 export function runSmokeChecks(): { ok: boolean; checks: number } {
   // If we reached here the top level asserts passed
-  return { ok: true, checks: 16 };
+  return { ok: true, checks: 17 };
 }

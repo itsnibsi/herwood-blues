@@ -18,6 +18,7 @@ import {
   runTick,
   applyAction,
   processCommand,
+  GameEngine,
 } from './game';
 import { buildReceiptView, buildCartView } from './ui';
 
@@ -85,6 +86,16 @@ if (typeof window !== 'undefined') {
     digSuccess: digCmd.logs.length > 0 || cmdState.pullot.count > 0,
     buySuccess: buyAttempt.success,
     prestigeReady: prestigeAttempt.success,
+  };
+
+  // Exercise GameEngine class
+  const engine = new GameEngine(DEFAULT_STATE);
+  engine.applyPlayerAction('dig');
+  engine.tick();
+  engine.process({ type: 'buyUpgrade', id: 'karry' });
+  (window as any).__HERWOOD_ENGINE_CLASS_TEST = {
+    stateBottles: engine.getState().pullot.count,
+    recentLogs: engine.getRecentLogs(3).length,
   };
 
   // Exercise UI view models (pure)
