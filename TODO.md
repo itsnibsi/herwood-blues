@@ -42,8 +42,11 @@ Significant incremental progress has been made on the architecture migration (se
   - Exported via barrel and lightly exercised in main.ts.
   - Legacy save code remains in index.html for now.
 - [~] Move gameplay actions and tick systems out of rendering.
-  - Started with `src/game/mechanics.ts` (pure rollBottle + value computation).
-  - Full action functions (doDig etc.) and tick systems still to port.
+  - `src/game/actions.ts`: Pure `performDig`, `performBeg`, `performBum`, `performDrinkBeer`, `performReturn`, and `performAction` dispatcher.
+    - Return `ActionResult { newState, logs, triggeredEvent?, cooldownKey?, xpGained? }`.
+    - All calculations use the extracted pure selectors.
+  - `src/game/ticks.ts`: `tickVitals`, `tickPassiveIncome`, `tickCrewBattle`, `tickAmbientEvents`, `tickAutomation`.
+  - Both wired and lightly simulated from main.ts + smoke checks.
 - [ ] Move DOM rendering into focused UI modules.
 - [~] Keep PWA manifest and service worker working with built output.
   - Added migration note + cache bump (v3) to sw.js.

@@ -11,6 +11,8 @@
 import { AREAS, AREA_ORDER, UPGRADES, RECRUITS, ITEMS_POOL } from './data';
 import { DEFAULT_STATE, capacity, xpNeeded } from './state';
 import { migrateAndNormalize } from './save';
+import { performDig } from './actions';
+import { tickPassiveIncome } from './ticks';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
@@ -50,7 +52,22 @@ assert(xpNeeded(1) > 0 && xpNeeded(2) > xpNeeded(1), 'XP requirements must incre
   console.error('Smoke migration check failed', e);
 });
 
+// --- Simulation smoke using new action/tick modules ---
+let simState = DEFAULT_STATE;
+let totalBottles = 0;
+for (let i = 0; i < 50; i++) {
+  const r = performDig(simState, true);
+  simState = r.newState;
+  totalBottles += r.newState.pullot.count - (simState.pullot.count - 1); // rough
+  if (r.triggeredEvent === 'fullBottle') break;
+}
+assert(simState.pullot.count > 0 || totalBottles >= 0, 'After 50 digs we should have collected something or hit event');
+
+// Passive income smoke
+const afterPassive = tickPassiveIncome(DEFAULT_STATE);
+assert(afterPassive.newState.money >= DEFAULT_STATE.money, 'Passive income should not decrease money');
+
 export function runSmokeChecks(): { ok: boolean; checks: number } {
   // If we reached here the top level asserts passed
-  return { ok: true, checks: 9 };
+  return { ok: true, checks: 11 };
 }

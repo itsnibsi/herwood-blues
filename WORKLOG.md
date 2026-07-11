@@ -64,12 +64,19 @@ Full details were captured in the review. Future work will be done in small incr
   - Migration backup behavior preserved exactly.
   - This will be the single place to maintain save compatibility going forward.
 
-- **Mechanics extraction + smoke checks**:
-  - `src/game/mechanics.ts`: pure `rollBottle` and `computeDigValueWithMult` + full-bottle applicator.
-  - `src/game/smoke.ts`: several hard assertions on data, state, and migration. These execute on module load.
-  - Both wired into the build via main.ts.
-  - Directly addresses "Add smoke tests or compile-time checks" item.
-  - Small step toward moving actions out of the giant render/tick soup.
+- **Mechanics extraction + smoke checks** (continued):
+  - `src/game/mechanics.ts`: pure `rollBottle` and helpers.
+  - `src/game/smoke.ts`: assertions + now runs small simulations using the new actions/ticks.
+
+- **Actions extraction**:
+  - Created `src/game/actions.ts` with faithful pure implementations of all five player actions.
+  - They return structured `ActionResult` instead of mutating + rendering.
+  - Re-uses all previously extracted state selectors and mechanics.
+
+- **Ticks extraction**:
+  - Created `src/game/ticks.ts` with the ambient, passive income, crew battle, vitals, and automation systems as composable pure functions.
+
+- Both modules participate in build and are exercised via smoke + main.ts.
 
 - **PWA / build compatibility progress**:
   - Updated sw.js with clear migration note and bumped CACHE_NAME.

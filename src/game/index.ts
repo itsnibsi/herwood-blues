@@ -6,4 +6,6 @@ export * from './data';
 export * from './state';
 export * from './save';
 export * from './mechanics';
+export * from './actions';
+export * from './ticks';
 export * from './smoke';

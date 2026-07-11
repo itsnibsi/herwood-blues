@@ -3,7 +3,7 @@ import "./styles/main.css";
 // During the incremental migration the legacy game still lives in root index.html.
 // We import game modules here so they participate in the TypeScript/Vite build
 // and we can gradually move logic into them.
-import { AREAS, UPGRADES, DEFAULT_STATE, capacity, loadGame, rollBottle, runSmokeChecks } from './game';
+import { AREAS, UPGRADES, DEFAULT_STATE, capacity, loadGame, rollBottle, runSmokeChecks, performDig, performAction, tickPassiveIncome, tickAmbientEvents } from './game';
 
 const app = document.querySelector<HTMLDivElement>("#app");
 
@@ -30,6 +30,23 @@ if (typeof window !== 'undefined') {
   // Exercise mechanics (example)
   const exampleBottle = rollBottle(DEFAULT_STATE);
   (window as any).__HERWOOD_EXAMPLE_BOTTLE = exampleBottle;
+
+  // Exercise new actions API (pure - does not mutate original state)
+  const digResult = performDig(DEFAULT_STATE, true);
+  const begResult = performAction(DEFAULT_STATE, 'beg', true);
+  (window as any).__HERWOOD_ACTION_TEST = {
+    digBottles: digResult.newState.pullot.count,
+    begMoney: begResult.newState.money.toFixed(2),
+    logsFromDig: digResult.logs,
+  };
+
+  // Exercise tick systems (pure)
+  const afterPassive = tickPassiveIncome(DEFAULT_STATE);
+  const afterAmbient = tickAmbientEvents(DEFAULT_STATE);
+  (window as any).__HERWOOD_TICK_TEST = {
+    passiveIncome: afterPassive.newState.money,
+    ambientLogs: afterAmbient.logs.length,
+  };
 
   // Run smoke checks on module load (new modular path)
   try {
