@@ -8,4 +8,5 @@ export * from './save';
 export * from './mechanics';
 export * from './actions';
 export * from './ticks';
+export * from './engine';
 export * from './smoke';

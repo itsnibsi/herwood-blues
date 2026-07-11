@@ -78,6 +78,13 @@ Full details were captured in the review. Future work will be done in small incr
 
 - Both modules participate in build and are exercised via smoke + main.ts.
 
+- **Engine layer**:
+  - Created `src/game/engine.ts` — a thin, pure simulation coordinator:
+    - `applyAction(state, action)`
+    - `runTick(state)` — one second of background
+    - `runTicks(state, n)` — fast forward
+  - This is the first composable game loop we can use to drive the new modular version later.
+
 - **PWA / build compatibility progress**:
   - Updated sw.js with clear migration note and bumped CACHE_NAME.
   - Observed that Vite asset handling for icons/manifest works for the current legacy build.

@@ -46,7 +46,8 @@ Significant incremental progress has been made on the architecture migration (se
     - Return `ActionResult { newState, logs, triggeredEvent?, cooldownKey?, xpGained? }`.
     - All calculations use the extracted pure selectors.
   - `src/game/ticks.ts`: `tickVitals`, `tickPassiveIncome`, `tickCrewBattle`, `tickAmbientEvents`, `tickAutomation`.
-  - Both wired and lightly simulated from main.ts + smoke checks.
+  - `src/game/engine.ts`: Thin `applyAction`, `runTick`, `runTicks` that compose the above.
+  - All wired and exercised (including multi-tick simulations in smoke + main.ts).
 - [ ] Move DOM rendering into focused UI modules.
 - [~] Keep PWA manifest and service worker working with built output.
   - Added migration note + cache bump (v3) to sw.js.
