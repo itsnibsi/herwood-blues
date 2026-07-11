@@ -219,4 +219,12 @@ export class GameEngine {
     this.load(loaded);
     return loaded;
   }
+
+  // Handle special event from previous action (e.g. full bottle)
+  resolveEvent(choice: 'drink' | 'keep') {
+    const res = processCommand(this.state, { type: 'resolveFullBottle', choice });
+    this.state = res.newState;
+    this.logs.push(...(res.logs || []));
+    return res;
+  }
 }
