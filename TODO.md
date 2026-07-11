@@ -23,7 +23,14 @@ All items below are pending **except** the first (tooling exists but is not yet 
   - Created `src/game/index.ts` barrel.
   - Wired a basic import into `src/main.ts` (modules now participate in build).
   - Legacy data still lives in index.html (intentional duplication during migration).
-- [ ] Move state defaults and selectors to typed modules.
+- [~] Move state defaults and selectors to typed modules.
+  - Created `src/game/state.ts`:
+    - DEFAULT_STATE (now with explicit `version: 1`)
+    - cloneState / createDefaultState
+    - Pure utils (euro, clamp, pick, now)
+    - Calculation functions that take state as argument: capacity, digYieldMult, begYieldMult, cooldownMult, bigFindBonus, helperItemMult, itemsBonus, upg*, xpNeeded, charMult, isAreaUnlocked, nextLockedArea, status flags (duoHeatActive etc.), pure earn/spend, cooldown helpers.
+  - Wired into barrel and main.ts example usage.
+  - Legacy code in index.html still uses its internal copies.
 - [ ] Move save/load/migration to a dedicated module.
 - [ ] Move gameplay actions and tick systems out of rendering.
 - [ ] Move DOM rendering into focused UI modules.

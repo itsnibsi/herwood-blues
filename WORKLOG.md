@@ -53,3 +53,8 @@ Full details were captured in the review. Future work will be done in small incr
   - Still 100% duplication with index.html — this is expected and safe during incremental port.
   - Build + check remain green. No behavior change.
 
+- **State + selectors extraction**:
+  - `src/game/state.ts` with DEFAULT_STATE (including new `version` field as decided), pure calculation helpers, and state-accepting versions of yields, capacity, mults, etc.
+  - This sets up the shape we will use when we start porting actions and the main loop.
+  - No runtime behavior change yet.
+

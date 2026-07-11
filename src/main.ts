@@ -3,7 +3,7 @@ import "./styles/main.css";
 // During the incremental migration the legacy game still lives in root index.html.
 // We import game modules here so they participate in the TypeScript/Vite build
 // and we can gradually move logic into them.
-import { AREAS, UPGRADES } from './game';
+import { AREAS, UPGRADES, DEFAULT_STATE, capacity } from './game';
 
 const app = document.querySelector<HTMLDivElement>("#app");
 
@@ -18,7 +18,8 @@ app.textContent = "Herwood Blues (modules loaded)";
 if (typeof window !== 'undefined') {
   (window as any).__HERWOOD_DATA = {
     areas: Object.keys(AREAS).length,
-    upgrades: UPGRADES.length
+    upgrades: UPGRADES.length,
+    defaultCapacity: capacity(DEFAULT_STATE)
   };
 }
 
