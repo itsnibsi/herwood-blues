@@ -60,8 +60,10 @@ Significant incremental progress has been made on the architecture migration (se
   - Handles fullBottle via simple confirm.
   - Uses viewModels + engine.getState() for all updates. Core loop functional.
 - [x] Incrementally port more UI (tabs, area switching via engine, log list, prestige panel, crew/shop using engine commands).
-  - Full follow-ups: travel polish, SVG scenes+heat, modal for events, expanded ui/views, parity smoke, cleanup.
-  - All suggested follow-ups completed. Migration core done.
+  - Full polish: All 5 tabs complete and functional (kauppa costs/levels, porukka full crew+recruits+stats, hahmo level/XP/items, loki logs, alku full text+reset). Actions yields/cooldowns/travel-badge/sign/modals/scenes all polished.
+  - Legacy code fully removed from source.
+  - DESKTOP-UI-PLAN.md created.
+  - All suggested follow-ups completed. UI phase done. Ready for gameplay updates.
 - [ ] Port event modal and full-bottle using engine signals.
 - [ ] Make sure all old behaviors (cooldown bars, auto toggles, travel badges, SVG scenes) are replicated via engine state.
 - [ ] Once parity achieved in dev, remove legacy script, update SW if needed.

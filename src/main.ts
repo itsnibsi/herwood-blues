@@ -5,9 +5,10 @@ import {
   AREA_ORDER,
   UPGRADES,
   RECRUITS,
+  SIGN_LINES,
   GameEngine,
 } from './game';
-import { buildReceiptView, buildCartView, buildAreaView, formatEuro } from './ui';
+import { buildReceiptView, buildCartView, buildAreaView, buildPrestigeView, formatEuro } from './ui';
 import { renderScene } from './ui/scenes';
 
 // Types for our elements
@@ -80,6 +81,17 @@ function renderArea() {
     renderScene(els.sceneBox, state.area, heatActive);
   }
 
+  // Travel badge
+  const travelBadge = document.getElementById('travelBadge') as HTMLDivElement;
+  if (travelBadge) {
+    if (state.travelUntil > Date.now() && state.travelTarget) {
+      travelBadge.textContent = `Kävelet kohteeseen: ${AREAS[state.travelTarget].name}…`;
+      travelBadge.classList.remove('hidden');
+    } else {
+      travelBadge.classList.add('hidden');
+    }
+  }
+
   // Area tabs
   if (els.areaTabs) {
     els.areaTabs.innerHTML = '';
@@ -124,9 +136,8 @@ function renderCart() {
 }
 
 function renderSign() {
-  // Simple cycling sign for now (static first line or random)
-  const signs = ["APUA, KOLIKKOA KIITOS", "EN KERJÄÄ, KERÄÄN PULLOJA", "TARKISTAN TÖLKIT ETTEI SINUN TARVITSE"];
-  if (els.signBubble) els.signBubble.textContent = signs[Math.floor(Date.now() / 9000) % signs.length];
+  const idx = Math.floor(Date.now() / 9000) % SIGN_LINES.length;
+  if (els.signBubble) els.signBubble.textContent = SIGN_LINES[idx];
 }
 
 function renderActions() {
@@ -160,13 +171,23 @@ function renderActions() {
     const cooling = cdEnd > nowTime;
     const remaining = cooling ? Math.ceil((cdEnd - nowTime) / 1000) : 0;
 
+    // Compute yields for display (simplified from original)
+    let yieldText = 'TOIMI';
+    if (!cooling) {
+      if (a.id === 'dig') yieldText = '~0.10–0.40 €';
+      else if (a.id === 'beg') yieldText = '~0.05–0.30 €';
+      else if (a.id === 'bum') yieldText = '~1–2 kpl';
+      else if (a.id === 'beer') yieldText = '+0.15 € tölkki';
+      else if (a.id === 'return') yieldText = state.pullot.value > 0 ? formatEuro(state.pullot.value) : 'tyhjä';
+    }
+
     btn.innerHTML = `
       <div class="action-icon">${a.icon}</div>
       <div class="action-main">
         <div class="action-title">${a.title}</div>
         <div class="action-desc">${a.desc}</div>
       </div>
-      <div class="action-yield">${cooling ? remaining + 's' : 'TOIMI'}</div>
+      <div class="action-yield">${cooling ? remaining + 's' : yieldText}</div>
     `;
     btn.disabled = cooling;
     btn.onclick = () => {
@@ -220,10 +241,16 @@ function renderTabs() {
   });
 
   if (activeTab === 'kauppa') {
-    els.tabContent.innerHTML = `<div class="panel-title">Varusteet (uusi moottori)</div>` +
+    els.tabContent.innerHTML = `<div class="panel-title">Varusteet</div>` +
       UPGRADES.map(u => {
         const lvl = state.upgrades[u.id] || 0;
-        return `<div class="card"><div class="card-row"><div><div class="card-title">${u.name} <span class="lvl-badge">Lv ${lvl}</span></div><div class="card-desc">${u.desc}</div></div><button class="buy-btn" data-upg="${u.id}">OSTA</button></div></div>`;
+        const maxed = lvl >= u.maxLvl;
+        // Rough cost calc (original uses base * growth^ lvl)
+        const cost = Math.round(u.base * Math.pow(u.growth, lvl) * 100) / 100;
+        const afford = state.money >= cost;
+        const isAuto = u.id.startsWith('auto_');
+        const label = maxed ? (isAuto ? 'KÄYTÖSSÄ' : 'MAX') : formatEuro(cost);
+        return `<div class="card"><div class="card-row"><div><div class="card-title">${u.name}${isAuto?'':`<span class="lvl-badge">Lv ${lvl}/${u.maxLvl}</span>`}</div><div class="card-desc">${u.desc}</div></div><button class="buy-btn" data-upg="${u.id}" ${maxed || !afford ? 'disabled' : ''}>${label}</button></div></div>`;
       }).join('');
     // Wire buy buttons
     els.tabContent.querySelectorAll('[data-upg]').forEach(btn => {
@@ -235,9 +262,37 @@ function renderTabs() {
       };
     });
   } else if (activeTab === 'porukka') {
-    els.tabContent.innerHTML = `<div class="crew-summary">Juoksupojat moottorissa. Teho: ×${state.helperMult.toFixed(2)}</div>` +
-      state.crew.map((c: any) => `<div class="card">${c.name} — pantti ${c.bottles}</div>`).join('') +
-      `<div class="panel-title">Rekry</div>` + RECRUITS.slice(0,3).map(r => `<div class="card"><button class="buy-btn" data-recruit="${r.id}">${r.name}</button></div>`).join('');
+    const bottlePower = state.crew.reduce((s: number, c: any) => s + c.bottles, 0);
+    const coinPower = state.crew.reduce((s: number, c: any) => s + c.coins, 0);
+    const smokePower = state.crew.reduce((s: number, c: any) => s + c.smokes, 0);
+    const beerPower = state.crew.reduce((s: number, c: any) => s + (c.beers || 0), 0);
+    let html = `<div class="crew-summary">Juoksupojat ovat aina töissä heti palkkauksen jälkeen. ${state.crew.length > 0 ? 'He tuovat taustalla rahaa, tupakkaa ja joskus oluita.' : 'Ei vielä ketään hommissa.'}<br>Reitin luotettavuus: <b>×${state.helperMult.toFixed(2)}</b> &middot; tehot: pantti <b>${bottlePower}</b>, raha <b>${coinPower}</b>, tupakka <b>${smokePower}</b>, olut <b>${beerPower}</b></div>`;
+
+    html += '<div class="panel-title">Juoksupojat</div>';
+    if (state.crew.length === 0) {
+      html += '<div class="log-empty">Ei vielä ketään. Rekrytoi alta tupakoilla.</div>';
+    } else {
+      state.crew.forEach((c: any) => {
+        html += `<div class="card"><div class="card-row"><div><div class="card-title">${c.name}</div><div class="crew-stats"><span>PANTTI <b>${c.bottles}</b></span><span>RAHA <b>${c.coins}</b></span><span>TUPAKKA <b>${c.smokes}</b></span><span>OLUT <b>${c.beers||0}</b></span></div></div><div class="card-stats">töissä</div></div></div>`;
+      });
+    }
+
+    html += '<div class="panel-title" style="margin-top:16px;">Rekrytoitavissa</div>';
+    RECRUITS.forEach((r: any) => {
+      if (state.crew.some((c: any) => c.id === r.id)) return;
+      const crewLocked = r.requireCrew && state.crew.length < r.requireCrew;
+      const areaLocked = r.requireAreaUnlocked && !state.unlockedAreas.includes(r.requireAreaUnlocked);
+      const locked = crewLocked || areaLocked;
+      const afford = state.tupakat >= r.costTupakat && state.money >= r.costCash && state.beers >= (r.costBeers || 0);
+      let costLabel = r.costTupakat + " tupakkaa";
+      if (r.costCash > 0) costLabel += " + " + formatEuro(r.costCash);
+      if (r.costBeers > 0) costLabel += " + " + r.costBeers + " olut";
+      let lockedMsg = "";
+      if (crewLocked) lockedMsg = "Vaatii vähintään " + r.requireCrew + " muuta porukassa.";
+      else if (areaLocked) lockedMsg = "Vaatii alueen " + (AREAS[r.requireAreaUnlocked]?.name || '') + " avaamisen.";
+      html += `<div class="card"><div class="card-row"><div><div class="card-title">${r.name}</div><div class="card-desc">${locked ? lockedMsg : r.blurb}</div><div class="crew-stats"><span>PANTTI <b>${r.bottles}</b></span><span>RAHA <b>${r.coins}</b></span><span>TUPAKKA <b>${r.smokes}</b></span><span>OLUT <b>${r.beers||0}</b></span></div></div><button class="buy-btn" data-recruit="${r.id}" ${locked || !afford ? 'disabled' : ''}>${costLabel}</button></div></div>`;
+    });
+    els.tabContent.innerHTML = html;
     els.tabContent.querySelectorAll('[data-recruit]').forEach(btn => {
       (btn as HTMLButtonElement).onclick = () => {
         const res = engine.process({ type: 'recruit', id: (btn as HTMLElement).getAttribute('data-recruit')! });
@@ -246,18 +301,57 @@ function renderTabs() {
       };
     });
   } else if (activeTab === 'alku') {
-    els.tabContent.innerHTML = `<div class="prestige-box"><div>Nykyinen kerroin: <span class="prestige-num">×${state.permMultiplier}</span></div><button class="prestige-btn" id="prestigeBtn">Uusi Alku</button></div>`;
+    const pView = buildPrestigeView(state);
+    els.tabContent.innerHTML = `
+      <div class="panel-title">Uusi Alku</div>
+      <div class="prestige-box">
+        <div>Nykyinen kerroin: <span class="prestige-num">×${pView.currentMult.toFixed(1)}</span></div>
+        <div style="font-size:12px;color:var(--sumu-dim);margin-top:6px;line-height:1.5;">
+          Kun tilanne menee riittävän huonoksi, heräät jossain uudessa. Raha, oluet, tupakat, kassi ja juoksupojat nollautuvat, mutta avatut paikat, taso ja maine pysyvät suunnilleen ennallaan. Saat pysyvän kertoimen kaikkeen ansaittuun rahaan.
+        </div>
+        <div style="font-size:12px;margin-top:8px;">Uusia ansioita edellisen alun jälkeen: <b>${formatEuro(pView.newSince)}</b> ${pView.canGo ? '(tuo ×' + pView.gain.toFixed(1) + ' lisää)' : '(tarvitset vähintään 20,00 € päästäksesi uuteen alkuun)'}</div>
+        <button class="prestige-btn" id="prestigeBtn">Uusi Alku</button>
+      </div>
+      <button class="reset-link" id="hardResetBtn">Tyhjennä koko tallennus</button>
+    `;
     const pBtn = document.getElementById('prestigeBtn');
     if (pBtn) pBtn.onclick = () => {
       const res = engine.process({ type: 'prestige' });
       if (res.success) renderAll();
       else console.log('Ei vielä tarpeeksi ansioita uuteen alkuun.');
     };
+    const hr = document.getElementById('hardResetBtn');
+    if (hr) hr.onclick = () => {
+      if (confirm('Tyhjennä tallennus?')) {
+        engine = new GameEngine();
+        renderAll();
+      }
+    };
   } else if (activeTab === 'loki') {
     const logs = (engine as any).getRecentLogs ? (engine as any).getRecentLogs(12) : [];
     els.tabContent.innerHTML = `<div class="panel-title">Tapahtumaloki</div><div class="log-list">` +
       (logs.length ? logs.map((l: string) => `<div class="log-entry"><span class="log-time">•</span><span>${l}</span></div>`).join('') : '<div class="log-empty">Ei tapahtumia vielä.</div>') +
       `</div>`;
+  } else if (activeTab === 'hahmo') {
+    const xpNow = state.xp;
+    const need = 20 * Math.pow(1.35, state.level - 1); // approx xpNeeded
+    const pct = Math.min(100, (xpNow / need) * 100);
+    const itemsHtml = state.items.length > 0 
+      ? state.items.map((id: string) => {
+          const item = { hanskat: 'Hyvät hanskat', takki: 'Kunnon talvitakki', aurinkolasit: 'Aurinkolasit', onnenkolikko: 'Onnenkolikko', radio: 'Vanha radio', koira: 'Reppu-niminen koira' }[id] || id;
+          return `<div class="card"><div class="card-title">${item}</div></div>`;
+        }).join('')
+      : '<div class="log-empty">Ei vielä mitään.</div>';
+    els.tabContent.innerHTML = `
+      <div class="panel-title">Hahmo</div>
+      <div class="card">
+        <div class="card-row"><div><div class="card-title">Taso ${state.level}</div><div class="card-desc">Kokemus kasvattaa kaikkia tuottoja pysyvästi. Nyt ×${(1 + (state.level-1)*0.01).toFixed(2)}.</div></div></div>
+        <div class="maine-bar" style="margin-top:8px;"><div class="maine-bar-fill" style="width:${pct}%;background-color:var(--kela);"></div></div>
+        <div class="card-stats" style="margin-top:4px;">${Math.floor(xpNow)} / ${Math.floor(need)} XP</div>
+      </div>
+      <div class="panel-title" style="margin-top:16px;">Löydetyt esineet</div>
+      ${itemsHtml}
+    `;
   } else {
     els.tabContent.innerHTML = `<div class="panel-title">${activeTab.toUpperCase()}</div><div class="log-list"><div class="log-empty">Toteutus tulossa (moottori valmis).</div></div>`;
   }

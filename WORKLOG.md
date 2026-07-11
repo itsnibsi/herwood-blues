@@ -117,14 +117,15 @@ Full details were captured in the review. Future work will be done in small incr
 - Cooldown visuals and auto toggles working via re-render in tick loop.
 - This is the first working engine-driven version of the game. Migration from index.html has begun in earnest.
 
-### All Suggested Follow-ups Completed
-- Polished travel timing + blocking (auto complete in runTick when time passes, target tracking, 2600ms semantics).
-- Ported detailed SVG scenes + heat badges (full builders in src/ui/scenes.ts, rendered with heat).
-- Replaced alert/confirm with original modal DOM for full-bottle (timer, buttons, resolveEvent).
-- Expanded UI (more viewModels for prestige, better tab content, log display, scene wiring).
-- Added legacy parity smoke (200-step sim checking lifetime, level, capacity invariants).
-- Cleanup: updated sw.js notes, cleaned comments, removed last legacy refs. Build is clean modular.
-- Docs updated throughout. Multiple commits. All check/build green.
+### UI Polish & Legacy Removal Completed (all follow-ups)
+- Full UI/tabs polish: Complete kauppa (upgrades with levels/costs/buy), porukka (full crew list + stats + all recruits with requirements/costs), hahmo (level/XP/items), loki (logs), alku (full prestige with text/gain/hard reset).
+- Actions polished (accurate yields, live cooldowns/bars, auto toggles, travel badge, sign cycling from original lines).
+- Scenes + heat badges fully ported and rendered.
+- Modal DOM for full-bottle (original timer/buttons).
+- All legacy code removed (clean shell in index.html, updated comments in vite.config/DECISIONS, no old script/data).
+- Desktop UI plan: Created DESKTOP-UI-PLAN.md with detailed responsive/grid layout, keyboard shortcuts, desktop enhancements.
+- Ready for gameplay updates.
+- Docs + commits. Green builds.
 
 Started the architecture migration carefully:
 

@@ -1,17 +1,14 @@
 import { defineConfig } from 'vite';
 
-// Minimal Vite config for Herwood Blues modular rewrite.
-// We are migrating incrementally from a monolithic index.html game.
+// Minimal Vite config for Herwood Blues (modular TS + GameEngine).
+// The app has been migrated from monolithic index.html to engine-driven src/.
 //
-// Goals during migration:
-// - Keep the legacy index.html (root) fully functional as the reference implementation.
-// - Prepare for clean built output (dist) that still works as a PWA.
-// - Service worker (sw.js) and static assets (icons, manifest) are currently
-//   co-located in the project root and referenced from index.html.
-// - We will evolve this config and/or sw.js as modules are extracted and
-//   the entry point moves into src/main.ts.
+// - index.html is now a thin shell (DOM + styles).
+// - All logic via GameEngine in src/main.ts.
+// - Prepares for clean PWA builds.
 //
-// Keep changes here small and documented. Update WORKLOG + TODO when modifying.
+// Future: add PWA plugin, optimize assets if needed.
+// Update WORKLOG + TODO for changes.
 
 export default defineConfig({
   // Default behavior is sufficient for now:
