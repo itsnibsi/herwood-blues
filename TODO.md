@@ -48,7 +48,12 @@ Significant incremental progress has been made on the architecture migration (se
   - `src/game/ticks.ts`: `tickVitals`, `tickPassiveIncome`, `tickCrewBattle`, `tickAmbientEvents`, `tickAutomation`.
   - `src/game/engine.ts`: Thin `applyAction`, `runTick`, `runTicks` that compose the above.
   - All wired and exercised (including multi-tick simulations in smoke + main.ts).
-- [ ] Move DOM rendering into focused UI modules.
+- [~] Move DOM rendering into focused UI modules.
+  - Created `src/ui/` skeleton:
+    - `format.ts`: pure formatters (euro, bottles, drunk, maine color logic, etc.).
+    - `viewModels.ts`: `buildReceiptView`, `buildCartView`, `buildAreaView`.
+  - These produce plain data the current or future renderer can use.
+  - Lightly exercised. Full port of the big render* functions still ahead.
 - [~] Keep PWA manifest and service worker working with built output.
   - Added migration note + cache bump (v3) to sw.js.
   - Vite currently processes the legacy HTML + referenced icons/manifest (hashed in dist).

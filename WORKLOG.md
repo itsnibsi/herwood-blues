@@ -92,6 +92,8 @@ Full details were captured in the review. Future work will be done in small incr
 
 ## Summary of Incremental Progress (this session)
 
+- Started UI side safely with `src/ui/format.ts` + `viewModels.ts` (pure data for renderers).
+
 Started the architecture migration carefully:
 
 1. Documentation first (DECISIONS, TODO, WORKLOG) — full status captured.

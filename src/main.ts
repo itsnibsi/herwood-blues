@@ -4,6 +4,7 @@ import "./styles/main.css";
 // We import game modules here so they participate in the TypeScript/Vite build
 // and we can gradually move logic into them.
 import { AREAS, UPGRADES, DEFAULT_STATE, capacity, loadGame, rollBottle, runSmokeChecks, performDig, performAction, tickPassiveIncome, tickAmbientEvents, runTick, applyAction } from './game';
+import { buildReceiptView, buildCartView } from './ui';
 
 const app = document.querySelector<HTMLDivElement>("#app");
 
@@ -58,6 +59,11 @@ if (typeof window !== 'undefined') {
     afterActionAndTicksMoney: fast.newState.money,
     logsGenerated: tickRes.logs.length,
   };
+
+  // Exercise UI view models (pure)
+  const receipt = buildReceiptView(DEFAULT_STATE);
+  const cart = buildCartView(DEFAULT_STATE);
+  (window as any).__HERWOOD_UI_TEST = { receiptMoney: receipt.money, cartBottles: cart.count };
 
   // Run smoke checks on module load (new modular path)
   try {
