@@ -18,3 +18,13 @@
   - old crew stat fields migrate into juoksupoika output stats.
   - old `ranta` area id maps to `ibiza`.
 
+## 2026-07-11: Migration Strategy
+
+- Perform the refactor **incrementally** and carefully. Each step must keep `npm run check` and `npm run build` passing.
+- Keep the original monolithic `index.html` (with its embedded game logic) fully functional as the reference implementation for as long as needed. The new modular TypeScript code will be developed in parallel in `src/` until it reaches parity.
+- Preserve **exact** current game behavior, numbers, events, timings, and save semantics during the entire migration.
+- Do not introduce new gameplay features until the architecture migration is complete and verified.
+- Rely on TypeScript compiler checks (`tsc --noEmit`) and build success for verification during development (browser/manual testing handled separately later).
+- Update DECISIONS.md, WORKLOG.md, and TODO.md with every significant step. Commit frequently with clear messages.
+- The final structure should allow the built output (Vite) + service worker to deliver the identical PWA experience.
+

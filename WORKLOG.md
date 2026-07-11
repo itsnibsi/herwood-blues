@@ -4,4 +4,40 @@
 
 - Started modular TypeScript rewrite plan.
 - Added `DECISIONS.md`, `TODO.md`, and `WORKLOG.md` to keep migration state visible.
+- Performed full project review (all files, git history, build output, source analysis).
+- Produced detailed status report (see summary below) and updated the three docs.
+- Began following the incremental, careful migration process defined in DECISIONS.md.
+
+### 2026-07-11 Project Status Snapshot (from initial review)
+
+**What exists today:**
+- Complete, playable game entirely inside `index.html` (2037 lines: HTML shell + large inline `<style>` + ~1500+ line IIFE containing data, state, actions, rendering, ticks, events, legacy save migration, SVG scenes, etc.).
+- PWA support: `manifest.json`, `icon-*.png`, `sw.js` (cache-first + offline fallback).
+- Vite + TS scaffold: `package.json` (dev deps only), `tsconfig.json` (strict), `src/main.ts` + `src/styles/main.css` (placeholders only). `npm run dev/build/check/preview` all function.
+- Build currently emits the legacy `index.html` into `dist/`.
+- Game is feature-complete for its scope (areas, bottle collection, begging, crew, upgrades, automation, prestige, ambient events, rival battles, etc.).
+- Save system has complex backwards-compat logic (money rename, area rename, crew remapping, backup key).
+
+**Migration progress:** ~0% on actual code. Tooling only.
+- All Architecture Migration items in TODO.md pending (first one partial).
+- Gameplay backlog untouched (correctly deferred).
+
+**Key observations & risks noted:**
+- Monolithic code will be hard to maintain/extend.
+- Save migration must remain 100% compatible.
+- SW will need updates for Vite's hashed assets in production builds.
+- No tests; rely on `tsc --noEmit` + build for now.
+- Decision: keep old `index.html` as living reference during port.
+- External fonts + static icons.
+
+Full details were captured in the review. Future work will be done in small increments, with docs + commits.
+
+## Work Style Going Forward
+
+- Update DECISIONS / WORKLOG / TODO on every significant step.
+- Small, incremental, reversible changes.
+- Prioritize `npm run check` and `npm run build` staying green.
+- Preserve exact behavior and save semantics.
+- Frequent git commits with descriptive messages.
+- Ask user when uncertain about game logic or intended behavior.
 

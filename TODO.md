@@ -1,8 +1,21 @@
 # Todo
 
+## Current Status (as of 2026-07-11)
+
+The full game (all mechanics, UI, saves, PWA) is complete and playable in the legacy single-file `index.html` (~2037 lines, monolithic script).
+
+Vite + TypeScript tooling has been scaffolded (package.json, tsconfig, minimal src/, build & check scripts work). However, **no game code has been moved yet**. `src/main.ts` is a placeholder. The `npm run build` still emits the old `index.html` as the app.
+
+See WORKLOG.md for the detailed status report and DECISIONS.md for migration rules.
+
+All items below are pending **except** the first (tooling exists but is not yet used for the game).
+
 ## Architecture Migration
 
-- [ ] Set up Vite + TypeScript build.
+- [~] Set up Vite + TypeScript build.
+  - Tooling present and `npm run build` / `check` succeed.
+  - `src/` not yet driving the app. No `vite.config.ts` yet.
+  - Next: add config + begin wiring modules.
 - [ ] Move static data to typed modules.
 - [ ] Move state defaults and selectors to typed modules.
 - [ ] Move save/load/migration to a dedicated module.
@@ -18,4 +31,12 @@
 - [ ] Add clearer early tutorial hints.
 - [ ] Make juoksupojat more flavorful without adding micromanagement.
 - [ ] Add more event variety with visible player choices.
+
+## Notes for Work
+
+- Work **incrementally**: small, reversible changes.
+- At every step: keep legacy `index.html` working, keep `npm run check` + `npm run build` green.
+- Update this file, DECISIONS.md, and WORKLOG.md as progress is made.
+- Git commit after each meaningful increment.
+- Do not change gameplay numbers, event logic, or timings until the port is complete.
 
