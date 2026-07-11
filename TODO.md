@@ -14,8 +14,9 @@ All items below are pending **except** the first (tooling exists but is not yet 
 
 - [~] Set up Vite + TypeScript build.
   - Tooling present and `npm run build` / `check` succeed.
-  - `src/` not yet driving the app. No `vite.config.ts` yet.
-  - Next: add config + begin wiring modules.
+  - Added `vite.config.ts` (minimal + comments) for future control.
+  - `src/` not yet driving the app.
+  - Next steps: begin extracting data into typed modules.
 - [ ] Move static data to typed modules.
 - [ ] Move state defaults and selectors to typed modules.
 - [ ] Move save/load/migration to a dedicated module.

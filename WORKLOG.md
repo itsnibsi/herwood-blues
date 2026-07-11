@@ -41,3 +41,9 @@ Full details were captured in the review. Future work will be done in small incr
 - Frequent git commits with descriptive messages.
 - Ask user when uncertain about game logic or intended behavior.
 
+### 2026-07-11 (continued)
+
+- Added `vite.config.ts` (minimal, well-commented) as first concrete setup improvement.
+- Confirmed `npm run check && npm run build` remain clean.
+- This gives us a place to evolve build behavior safely as we extract modules and eventually change the app entry point.
+
