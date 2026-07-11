@@ -7,6 +7,9 @@ import {
   RECRUITS,
   SIGN_LINES,
   GameEngine,
+  digYieldMult,
+  begYieldMult,
+  getCurrentArea,
 } from './game';
 import { buildReceiptView, buildCartView, buildAreaView, buildPrestigeView, formatEuro } from './ui';
 import { renderScene } from './ui/scenes';
@@ -71,8 +74,13 @@ function renderMaine() {
 
 function renderArea() {
   const state = engine.getState();
+  const isTraveling = (state.travelUntil || 0) > Date.now();
   const areaView = buildAreaView(state);
-  if (els.areaHeading) els.areaHeading.textContent = areaView.name;
+  let headingText = areaView.name;
+  if (isTraveling && state.travelTarget) {
+    headingText = `Matkalla → ${AREAS[state.travelTarget].name}`;
+  }
+  if (els.areaHeading) els.areaHeading.textContent = headingText;
   if (els.areaDesc) els.areaDesc.textContent = areaView.desc;
 
   // Scene + heat
@@ -108,10 +116,15 @@ function renderArea() {
     AREA_ORDER.forEach(key => {
       const a = AREAS[key];
       const unlocked = state.unlockedAreas.includes(key);
-      const isCurrent = state.area === key;
+      const effectiveArea = (isTraveling && state.travelTarget) ? state.travelTarget : state.area;
+      const isCurrent = effectiveArea === key;
       const btn = document.createElement('button');
       const isNextUnlock = !unlocked && key === nextToUnlock;
-      btn.className = 'area-tab' + (isCurrent ? ' active' : '') + (unlocked ? '' : (isNextUnlock ? ' unlockable' : ' locked'));
+      let tabClass = 'area-tab' + (isCurrent ? ' active' : '') + (unlocked ? '' : (isNextUnlock ? ' unlockable' : ' locked'));
+      if (isTraveling && key === state.travelTarget) {
+        tabClass += ' travel-destination';
+      }
+      btn.className = tabClass;
       if (unlocked) {
         const isTraveling = (state.travelUntil || 0) > Date.now();
         btn.disabled = isTraveling && !isCurrent;
@@ -194,16 +207,31 @@ function renderActions() {
     const cooling = cdEnd > nowTime;
     const remaining = cooling ? Math.ceil((cdEnd - nowTime) / 1000) : 0;
 
-    // Compute yields for display (simplified from original)
-    let yieldText = 'TOIMI';
+    // Compute dynamic yields based on current state (from original logic)
+    let yieldText = '';
+    const area = getCurrentArea(state);
     if (travelLocked) {
       yieldText = 'MATKALLA';
-    } else if (!cooling) {
-      if (a.id === 'dig') yieldText = '~0.10–0.40 €';
-      else if (a.id === 'beg') yieldText = '~0.05–0.30 €';
-      else if (a.id === 'bum') yieldText = '~1–2 kpl';
-      else if (a.id === 'beer') yieldText = '+0.15 € tölkki';
-      else if (a.id === 'return') yieldText = state.pullot.value > 0 ? formatEuro(state.pullot.value) : 'tyhjä';
+    } else if (cooling) {
+      yieldText = remaining + 's';
+    } else {
+      if (a.id === 'dig') {
+        const m = digYieldMult(state) * area.keraysMod * state.permMultiplier;
+        const minV = (0.10 * m).toFixed(2).replace('.', ',');
+        const maxV = (0.40 * m).toFixed(2).replace('.', ',');
+        yieldText = `~${minV}–${maxV} €`;
+      } else if (a.id === 'beg') {
+        const m = begYieldMult(state) * area.begMod * state.permMultiplier;
+        const minV = (0.05 * m * (0.7 + state.maine/100*0.6)).toFixed(2).replace('.', ','); // rough maine
+        const maxV = (0.30 * m * (0.7 + state.maine/100*0.6)).toFixed(2).replace('.', ',');
+        yieldText = `~${minV}–${maxV} €`;
+      } else if (a.id === 'bum') {
+        yieldText = '~1–2 kpl';
+      } else if (a.id === 'beer') {
+        yieldText = '+0,15 € tölkki + buff';
+      } else if (a.id === 'return') {
+        yieldText = state.pullot.value > 0 ? formatEuro(state.pullot.value) : 'tyhjä';
+      }
     }
 
     btn.innerHTML = `
@@ -212,7 +240,7 @@ function renderActions() {
         <div class="action-title">${a.title}</div>
         <div class="action-desc">${a.desc}</div>
       </div>
-      <div class="action-yield">${cooling ? remaining + 's' : yieldText}</div>
+      <div class="action-yield">${yieldText}</div>
     `;
     btn.disabled = cooling || travelLocked;
     btn.onclick = () => {
@@ -465,6 +493,42 @@ async function init() {
 
   setupTabs();
   (window as any).activeTab = 'kauppa';
+
+  // Keyboard support for desktop (and accessibility)
+  document.addEventListener('keydown', (e) => {
+    if (e.target && (e.target as HTMLElement).tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    let acted = false;
+    let cmd: any = null;
+    const curr = engine.getState();
+    if (k === 'd') cmd = {type: 'dig'};
+    else if (k === 'b') cmd = {type: 'beg'};
+    else if (k === 't') cmd = {type: 'bum'};
+    else if (k === 'j' && curr.beers > 0) cmd = {type: 'beer'};
+    else if (k === 'r') cmd = {type: 'return'};
+    if (cmd) {
+      e.preventDefault();
+      const res = engine.process(cmd);
+      if (res.triggeredEvent === 'fullBottle') {
+        showFullBottleModal();
+      }
+      renderAll();
+      acted = true;
+    }
+    // Tab switching (1-5 or q w e r t)
+    const tabKeys = ['q','w','e','r','t'];
+    const tabNames = ['kauppa','porukka','hahmo','loki','alku'];
+    const idx = tabKeys.indexOf(k);
+    if (idx >= 0) {
+      e.preventDefault();
+      (window as any).activeTab = tabNames[idx];
+      renderTabs();
+      acted = true;
+    }
+    if (acted) {
+      // flash feedback
+    }
+  });
 
   // Initial render
   renderAll();

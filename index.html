@@ -215,6 +215,15 @@
     color: var(--ratikka);
     font-weight: 600;
   }
+  .area-tab.travel-destination {
+    border-color: var(--amber);
+    background: var(--betoni-3);
+    animation: destPulse 1s infinite;
+  }
+  @keyframes destPulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
   .area-tab .lockmark{font-size:10px;margin-right:2px;}
 
   .scene-box{
@@ -251,6 +260,11 @@
     color:var(--sumu);
     text-align:center;
     padding:0 20px;
+    animation: travelPulse 1.5s infinite ease-in-out;
+  }
+  @keyframes travelPulse {
+    0%,100% { opacity: 0.85; }
+    50% { opacity: 1; }
   }
   .area-desc{
     font-size:12px;
@@ -625,6 +639,47 @@
     @keyframes tramwob{0%,100%{transform:translateY(0);}50%{transform:translateY(-1px);}}
     .flicker{animation:flicker 2.6s ease-in-out infinite;}
     @keyframes flicker{0%,100%{opacity:1;}50%{opacity:0.6;}}
+  }
+
+  /* Desktop enhancements */
+  @media (min-width: 800px) {
+    #app {
+      max-width: 900px;
+      padding: 0 16px 24px;
+    }
+    .scene-panel {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .scene-box {
+      aspect-ratio: 640/260;
+    }
+    .actions-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .action-card {
+      transform: none !important;
+    }
+    .tabs-nav {
+      flex-wrap: wrap;
+    }
+    .tab-content {
+      min-height: 300px;
+    }
+    .card {
+      padding: 14px;
+    }
+    .area-tabs {
+      font-size: 14px;
+    }
+    .receipt {
+      padding: 14px 16px 20px;
+    }
   }
 </style>
 </head>
