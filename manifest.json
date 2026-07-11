@@ -1,7 +1,7 @@
 {
   "name": "Herwood Blues",
   "short_name": "Herwood Blues",
-  "description": "Idle-peliparodia Hervannasta ja Tampereen keskustasta. Kerää pantteja, bumaa tupakkaa ja nosta mainettasi.",
+  "description": "Idle-peliparodia Hervannasta ja Tampereen keskustasta. Kerää pulloja, bumaa tupakkaa ja nosta mainettasi.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#1b1c20",

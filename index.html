@@ -261,7 +261,8 @@
     letter-spacing:0.01em;
     padding:8px 12px;
     border-radius:4px;
-    transform:rotate(-0.6deg);
+    border:1px solid rgba(42,38,32,.25);
+    border-left:5px solid #8a6a45;
     box-shadow:0 3px 8px rgba(0,0,0,.3);
     position:relative;
     min-height:16px;
@@ -285,18 +286,24 @@
     border:1px solid var(--betoni-3);
     border-left:4px solid var(--amber);
     border-radius:6px;
-    padding:8px 12px;
+    padding:10px 12px;
     font-family:var(--font-m);
-    font-size:11.5px;
+    font-size:11px;
     color:var(--sumu-dim);
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0,1fr));
     gap:8px;
-    flex-wrap:wrap;
   }
   .cart-status b{color:var(--sumu);}
-  .cart-hint{font-size:10px;color:var(--sumu-dim2);width:100%;}
+  .cart-stat-label{
+    display:block;
+    font-size:9px;
+    color:var(--sumu-dim2);
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    margin-bottom:2px;
+  }
+  .cart-hint{font-size:10px;color:var(--sumu-dim2);grid-column:1/-1;}
 
   /* ---------- actions ---------- */
   .actions-row{
@@ -475,19 +482,6 @@
     margin-top:4px;
   }
   .crew-stats span b{color:var(--sumu);}
-  .assign-toggle{
-    flex:0 0 auto;
-    background:var(--betoni-3);
-    color:var(--sumu-dim);
-    border:1px solid var(--betoni-3);
-    border-radius:6px;
-    padding:8px 12px;
-    font-family:var(--font-m);
-    font-size:11.5px;
-    cursor:pointer;
-    white-space:nowrap;
-  }
-  .assign-toggle.on{background:var(--ratikka);border-color:var(--ratikka);color:#fff;}
   .crew-summary{
     background:var(--betoni-2);
     border:1px solid var(--betoni-3);
@@ -645,12 +639,12 @@
 
   <div class="receipt-wrap">
     <div class="receipt">
-      <div class="receipt-head">Pantti- ja etuuskuitti &middot; Hervanta &amp; keskusta</div>
-      <div class="receipt-row"><span class="k">PANTIT (palautetut)</span><span class="v" id="rPantit">0,00 €</span></div>
-      <div class="receipt-row"><span class="k">KOLIKOT (kerjätyt)</span><span class="v" id="rKolikot">0,00 €</span></div>
+      <div class="receipt-head">Taskukuitti &middot; Hervanta &amp; keskusta</div>
+      <div class="receipt-row"><span class="k">RAHA</span><span class="v" id="rMoney">0,00 €</span></div>
+      <div class="receipt-row"><span class="k">OLUET</span><span class="v" id="rBeers">0 tölkkiä</span></div>
       <div class="receipt-row"><span class="k">TUPAKAT</span><span class="v" id="rTupakat">0 kpl</span></div>
-      <div class="receipt-row total"><span class="k">KÄYTETTÄVISSÄ YHT.</span><span class="v" id="rTotal">0,00 €</span></div>
-      <div class="receipt-total"><span>Elinaikainen pantti: <span id="rLifetime">0,00 €</span></span><span id="rMult">×1.0</span></div>
+      <div class="receipt-row total"><span class="k">HUMALA</span><span class="v" id="rDrunk">0 / 100</span></div>
+      <div class="receipt-total"><span>Elinaikaiset ansiot: <span id="rLifetime">0,00 €</span></span><span id="rMult">Uusi alku ×1.0</span></div>
     </div>
   </div>
 
@@ -713,83 +707,105 @@ const AREAS = {
   duo:{
     key:"duo", name:"Hervannan Duo",
     desc:"Raitiovaunun päätepysäkki, K-Marketin ovi ja kolme kadonnutta koripallon nappulaa. Vilkas mutta hermostunut.",
-    keraysMod:1.0, begMod:1.0, copPerMin:0.35, unlockAt:0,
+    keraysMod:1.0, begMod:1.0, copPerMin:0.35, unlockCost:0,
     returnPoint:true, jamChance:0.10,
     guardLines:[
-      "Vartija tulee Duon ovesta: \"Ette voi seistä tässä tupakalla, ovi on tuossa vieressä.\"",
-      "K-Marketin vartija komentaa sinut kauemmas pyöräkatoksen taakse.",
-      "\"Asiakkaat valittavat hajusta\", sanoo vartija ja osoittaa sormella kauemmas."
+      "Vartija tulee Duon ovesta: \"Siirry kauemmas ovilta. Voit jatkaa, mutta tuotot ovat hetken huonommat.\"",
+      "K-Marketin vartija komentaa sinut pyöräkatoksen taakse. Pullot löytyvät silti, vain hitaammin.",
+      "\"Asiakkaat valittavat hajusta\", sanoo vartija. Vartijan hermostuminen laskee tuottoja 20 sekuntia."
     ], guardChancePerMin:0.28
   },
-  ranta:{
-    key:"ranta", name:"Ahvenisjärven ranta",
-    desc:"Kaislikko ja piknik-porukan hylkäämät tölkit. Rauhallista, kunnes joku tuo bluetooth-kaiuttimen.",
-    keraysMod:1.35, begMod:0.75, copPerMin:0.10, unlockAt:5,
+  juoppopenkit:{
+    key:"juoppopenkit", name:"Juoppopenkit",
+    desc:"Duon takaiset penkit. Paljon tyhjiä tölkkejä, vähän yksityisyyttä ja aina joku kertomassa samaa tarinaa.",
+    keraysMod:1.08, begMod:0.85, copPerMin:0.18, unlockCost:2.50,
+    returnPoint:false
+  },
+  kaarmekallio:{
+    key:"kaarmekallio", name:"Käärmekallio",
+    desc:"Kallioinen oikopolku metsän reunassa. Löytöjä on vähemmän, mutta vartijoita ei juuri näy.",
+    keraysMod:1.18, begMod:0.65, copPerMin:0.07, unlockCost:5.00,
     returnPoint:false
   },
   laituri:{
-    key:"laituri", name:"Laituri",
+    key:"laituri", name:"Ahvenisjärven Laituri",
     desc:"Puinen laituri järven yllä. Hyvä paikka miettiä elämänvalintoja ja kalastaa tölkkejä vedestä kepillä.",
-    keraysMod:1.15, begMod:0.9, copPerMin:0.08, unlockAt:20,
+    keraysMod:1.22, begMod:0.75, copPerMin:0.08, unlockCost:9.00,
     returnPoint:false
   },
   ibiza:{
-    key:"ibiza", name:'"Ibiza"',
-    desc:"Hiekkakaista jota koko Hervanta kutsuu Ibizaksi heti kun aurinko näyttäytyy. Paljon väkeä, paljon vartijoita.",
-    keraysMod:0.85, begMod:1.45, copPerMin:0.45, unlockAt:50,
+    key:"ibiza", name:'Ahvenisjärven Ranta ("Ibiza")',
+    desc:"Hiekkakaista jota koko Hervanta kutsuu Ibizaksi heti kun aurinko näyttäytyy. Paljon väkeä, paljon tölkkejä.",
+    keraysMod:1.0, begMod:1.35, copPerMin:0.34, unlockCost:14.00,
     returnPoint:false
+  },
+  prisma:{
+    key:"prisma", name:"Kalevan Prisma",
+    desc:"Iso marketti, isot palautusautomaatit ja tasainen virta kärryjä. Hyvä rahapaikka, jos pokka pitää.",
+    keraysMod:1.15, begMod:1.0, copPerMin:0.32, unlockCost:22.00,
+    returnPoint:true, jamChance:0.06,
+    guardLines:[
+      "Prisman vartija pyytää sinua irti palautusautomaatin suulta. Tuotot laskevat hetkeksi.",
+      "\"Anna asiakkaiden palauttaa ensin\", vartija sanoo. Jatkaa voi, mutta nihkeämmin."
+    ], guardChancePerMin:0.24
+  },
+  asema:{
+    key:"asema", name:"Rautatieasema",
+    desc:"Junat tuovat väkeä, väki tuo tölkkejä, ja jokaisella on kiire. Kerjääminen toimii täällä paremmin.",
+    keraysMod:0.95, begMod:1.55, copPerMin:0.48, unlockCost:32.00,
+    returnPoint:false
+  },
+  koskipuisto:{
+    key:"koskipuisto", name:"Koskipuisto",
+    desc:"Tammerkosken partaalla, vanhojen tehtaiden varjossa. Rauhallinen puisto, jossa apupojat löytävät hyvin pantteja.",
+    keraysMod:1.12, begMod:1.05, copPerMin:0.25, unlockCost:45.00,
+    returnPoint:false, contested:true
+  },
+  ratina:{
+    key:"ratina", name:"Kauppakeskus Ratina",
+    desc:"Kauppakeskus ja stadion joen varrella. Parhaat pullonpalautusautomaatit koko kaupungissa, mutta vartijoitakin riittää.",
+    keraysMod:1.2, begMod:1.12, copPerMin:0.4, unlockCost:60.00,
+    returnPoint:true, jamChance:0.03,
+    guardLines:[
+      "Kauppakeskuksen vartija pyytää sinua siirtymään kauemmas pääovesta. Tuotot tippuvat hetkeksi.",
+      "\"Tää ei oo asiakastila\", sanoo vartija ja osoittaa parkkihallin suuntaan.",
+      "Vartija kävelee ohi radiopuhelin kädessä. Kannattaa olla hetki matalalla profiililla."
+    ], guardChancePerMin:0.30
   },
   keskustori:{
     key:"keskustori", name:"Keskustori",
     desc:"Tampereen sydän. Kauppahalli, patsaita, turisteja ja katusoittajia jotka tekevät sinulle kilpailua.",
-    keraysMod:0.9, begMod:1.5, copPerMin:0.5, unlockAt:90,
+    keraysMod:0.9, begMod:1.65, copPerMin:0.5, unlockCost:78.00,
     returnPoint:true, jamChance:0.06
   },
-  koskipuisto:{
-    key:"koskipuisto", name:"Koskipuisto",
-    desc:"Tammerkosken partaalla, vanhojen tehtaiden varjossa. Rauhallinen puisto jota moni jengi haluaisi omakseen.",
-    keraysMod:1.1, begMod:1.0, copPerMin:0.25, unlockAt:140,
-    returnPoint:false, contested:true
-  },
-  ratina:{
-    key:"ratina", name:"Ratina",
-    desc:"Kauppakeskus ja stadion joen varrella. Parhaat pullonpalautusautomaatit koko kaupungissa, mutta vartijoitakin riittää.",
-    keraysMod:1.2, begMod:1.1, copPerMin:0.4, unlockAt:200,
-    returnPoint:true, jamChance:0.03,
-    guardLines:[
-      "Kauppakeskuksen vartija pyytää sinua siirtymään kauemmas pääovesta.",
-      "\"Tää ei oo asiakastila\", sanoo vartija ja osoittaa parkkihallin suuntaan.",
-      "Vartija kävelee ohi radiopuhelin kädessä ja vilkaisee sinua pitkään."
-    ], guardChancePerMin:0.30
-  },
   finlayson:{
-    key:"finlayson", name:"Finlaysonin alue",
+    key:"finlayson", name:"Finlaysonin Alue",
     desc:"Vanha puuvillatehdas, nyt kahviloita ja start-uppeja. Hipsterit maksavat huonoa omaatuntoa vastaan yllättävän hyvin.",
-    keraysMod:1.0, begMod:1.25, copPerMin:0.15, unlockAt:280,
+    keraysMod:1.0, begMod:1.25, copPerMin:0.15, unlockCost:100.00,
     returnPoint:false
   }
 };
-const AREA_ORDER = ["duo","ranta","laituri","ibiza","keskustori","koskipuisto","ratina","finlayson"];
+const AREA_ORDER = ["duo","juoppopenkit","kaarmekallio","laituri","ibiza","prisma","asema","koskipuisto","ratina","keskustori","finlayson"];
 
 const UPGRADES = [
   {id:"karry", name:"Iso kassi", desc:"Isompi kassi kulkee mukana kaikkialle. Voit kantaa enemmän pulloja ja tölkkejä ennen kuin on pakko käydä palauttamassa.", stat:"capacity", base:1.0, growth:1.55, per:4, maxLvl:8},
   {id:"kyltti", name:"Parempi pahvikyltti", desc:"Isompi teksti, enemmän sääliä ohikulkijoilta.", stat:"begYield", base:1.3, growth:1.55, per:0.22, maxLvl:8},
   {id:"pipo", name:"Lämmin pipo", desc:"Jaksat liikkua nopeammin kylmässä. Lyhentää palautumisaikoja.", stat:"cooldown", base:1.8, growth:1.6, per:0.06, maxLvl:6},
   {id:"silma", name:"Harjaantunut silmä", desc:"Osaat bongata arvokkaan pullon tai tölkin kauempaa.", stat:"bigfind", base:2.4, growth:1.6, per:0.015, maxLvl:5},
-  {id:"crewslot", name:"Toinen kaveri mukaan", desc:"Voit pitää yhden ylimääräisen tyypin vahdissa vartioimassa nurkkaa.", stat:"crewslot", base:6.0, growth:1.9, per:1, maxLvl:4},
-  {id:"auto_dig", name:"Autopilotti: keräily", desc:"Kerää pulloja automaattisesti taustalla, ilman että tarvitsee napauttaa.", stat:"auto_dig", base:15, growth:1, per:0, maxLvl:1},
+  {id:"crewslot", name:"Parempi jakoavain", desc:"Juoksupojat saavat kärryt ja palautuskassit pysymään kasassa. Heidän taustatuottonsa kasvaa.", stat:"crewslot", base:6.0, growth:1.9, per:0.12, maxLvl:4},
+  {id:"auto_dig", name:"Autopilotti: pullojen keruu", desc:"Kerää pulloja automaattisesti taustalla, ilman että tarvitsee napauttaa.", stat:"auto_dig", base:15, growth:1, per:0, maxLvl:1},
   {id:"auto_beg", name:"Autopilotti: kerjuu", desc:"Kerjää rahaa automaattisesti taustalla.", stat:"auto_beg", base:15, growth:1, per:0, maxLvl:1},
   {id:"auto_bum", name:"Autopilotti: tupakka", desc:"Pummaa tupakkaa automaattisesti kun tilaisuus tulee.", stat:"auto_bum", base:10, growth:1, per:0, maxLvl:1},
   {id:"auto_return", name:"Autopilotti: palautus", desc:"Kun kassi on täynnä ja seisot automaatin luona, pullot viedään automaattisesti.", stat:"auto_return", base:20, growth:1, per:0, maxLvl:1}
 ];
 
 const RECRUITS = [
-  {id:"pekka", name:"Kalja-Pekka", blurb:"Ei liiku mihinkään ilman hyvää syytä. Kestää pakkasta kuin kivi.", puhe:3, nokke:2, sisu:8, costTupakat:3, costCash:0},
-  {id:"ville", name:"Nopee-Ville", blurb:"Kiertää roskikset kolmessa minuutissa. Ei kestä vastaan sanomista.", puhe:3, nokke:8, sisu:2, costTupakat:3, costCash:2},
-  {id:"riitta", name:"Tuuli-Riitta", blurb:"Tarina vaihtuu joka kerta ja se toimii joka kerta.", puhe:8, nokke:3, sisu:3, costTupakat:4, costCash:0},
-  {id:"hannu", name:"Hiljainen Hannu", blurb:"Ei sano paljoa. Ei tarvitsekaan.", puhe:5, nokke:5, sisu:5, costTupakat:2, costCash:0},
-  {id:"reiska", name:"Duo-Reiska", blurb:"Alueen legenda. Kaikki tuntee, kaikki pelkää vähän.", puhe:7, nokke:6, sisu:9, costTupakat:8, costCash:10, requireCrew:2},
-  {id:"kaisu", name:"Koskipuiston Kaisu", blurb:"Tuntee jokaisen penkin ja jokaisen jengin koskenrannalla.", puhe:6, nokke:7, sisu:6, costTupakat:6, costCash:6, requireAreaUnlocked:"koskipuisto"}
+  {id:"ville", name:"Nopee-Ville", blurb:"Kiertää lähialueen roskikset ja tuo panttirahaa tasaisesti.", bottles:5, coins:0, smokes:0, costTupakat:3, costCash:1.50},
+  {id:"riitta", name:"Tuuli-Riitta", blurb:"Osaa jututtaa ohikulkijoita. Pieni mutta varma rahavirta.", bottles:1, coins:6, smokes:0, costTupakat:4, costCash:0},
+  {id:"hannu", name:"Hiljainen Hannu", blurb:"Ei sano paljoa. Löytää silti sekä tölkit että tupakat.", bottles:3, coins:1, smokes:1, costTupakat:2, costCash:0},
+  {id:"pekka", name:"Kalja-Pekka", blurb:"Tekee töitä mieluiten olutpalkalla ja tuo välillä täysiä tölkkejä.", bottles:2, coins:1, smokes:0, beers:1, costTupakat:3, costCash:0, costBeers:1},
+  {id:"reiska", name:"Duo-Reiska", blurb:"Alueen legenda. Hoitaa isommat palautuskeikat ilman erillistä käskyä.", bottles:8, coins:2, smokes:0, costTupakat:8, costCash:10, requireCrew:2},
+  {id:"kaisu", name:"Koskipuiston Kaisu", blurb:"Tuntee jokaisen penkin ja osaa lähettää porukan oikeaan suuntaan.", bottles:6, coins:3, smokes:1, costTupakat:6, costCash:6, requireAreaUnlocked:"koskipuisto"}
 ];
 
 const ITEMS_POOL = [
@@ -798,7 +814,7 @@ const ITEMS_POOL = [
   {id:"aurinkolasit", name:"Aurinkolasit", desc:"Näytät rennommalta. Ihmiset antavat herkemmin.", kind:"beg", amount:0.08},
   {id:"onnenkolikko", name:"Onnenkolikko", desc:"Pidät sitä taskussa. Ei käytetä koskaan, mutta tuo tuuria.", kind:"bigfind", amount:0.02},
   {id:"radio", name:"Vanha radio", desc:"Porukka jaksaa paremmin kun on musiikkia.", kind:"crew", amount:0.08},
-  {id:"koira", name:"Reppu-niminen koira", desc:"Ilmestyi eräänä päivänä eikä lähtenyt. Ihmiset pysähtyvät silittämään sitä, ja sinä saat kolikot.", kind:"beg", amount:0.06}
+  {id:"koira", name:"Reppu-niminen koira", desc:"Ilmestyi eräänä päivänä eikä lähtenyt. Ihmiset pysähtyvät silittämään sitä, ja sinä saat rahaa.", kind:"beg", amount:0.06}
 ];
 
 const RIVALS = ["Tesoman jengi","Keskustan kundit","Kaupin poppoo","Hepolamminkadun kaverit","Lukonmäen lauma","Rasteri-Roope ja kaverit","Koskipuiston kingit","Ratinan remmi"];
@@ -816,20 +832,21 @@ const DEFAULT_GUARD_LINES = [
 /* ============================= STATE ============================= */
 
 const DEFAULT_STATE = {
-  pantit:0, kolikot:0, tupakat:0, maine:50,
-  lifetimePantit:0, lastPrestigePantit:0,
+  money:0, tupakat:0, beers:0, drunkenness:0, maine:50,
+  lifetimeMoney:0, lastPrestigeMoney:0,
   area:"duo",
   pullot:{count:0, value:0},
+  unlockedAreas:["duo"],
   upgrades:{karry:0,kyltti:0,pipo:0,silma:0,crewslot:0},
   autoOwned:{dig:false,beg:false,bum:false,return:false},
   autoOn:{dig:false,beg:false,bum:false,return:false},
-  crew:[], // {id,name,puhe,nokke,sisu,assigned}
+  crew:[], // hired juoksupojat, always active
   items:[],
   xp:0, level:1,
-  battleMult:1,
+  helperMult:1,
   permMultiplier:1, uusiAlkuCount:0,
-  cooldownEnd:{dig:0,beg:0,bum:0,ret:0},
-  cooldownTotal:{dig:2500,beg:3000,bum:4000,ret:1200},
+  cooldownEnd:{dig:0,beg:0,bum:0,ret:0,beer:0},
+  cooldownTotal:{dig:2500,beg:3000,bum:4000,ret:1200,beer:1800},
   debuffUntil:0, duoHeatUntil:0, buffUntil:0,
   travelUntil:0,
   lastBattleAt:0,
@@ -857,15 +874,12 @@ function upgCost(u){
   return Math.round(u.base * Math.pow(u.growth, lvl) * 100)/100;
 }
 
-// Pantit (bottle deposits) and kolikot (begged coins) are tracked separately so the
-// receipt shows where your money came from, but they spend the same: loose change
-// (kolikot) goes first, deposit money (pantit) only gets touched once the change runs out.
-function totalCash(){ return state.pantit + state.kolikot; }
-function spendCash(amount){
-  const fromKolikot = Math.min(state.kolikot, amount);
-  state.kolikot -= fromKolikot;
-  state.pantit -= (amount - fromKolikot);
+function totalCash(){ return state.money; }
+function earnMoney(amount){
+  state.money += amount;
+  state.lifetimeMoney += amount;
 }
+function spendCash(amount){ state.money = Math.max(0, state.money - amount); }
 
 function itemsBonus(kind){
   return state.items.reduce((s,id)=>{
@@ -882,12 +896,16 @@ function digYieldMult(){ return (1+itemsBonus("dig")) * charMult(); }
 function begYieldMult(){ return (1+upgLevel("kyltti")*upgDef("kyltti").per) * (1+itemsBonus("beg")) * charMult(); }
 function cooldownMult(){ return Math.pow(1-upgDef("pipo").per, upgLevel("pipo")) * (1-itemsBonus("cooldown")); }
 function bigFindBonus(){ return upgLevel("silma")*upgDef("silma").per + itemsBonus("bigfind"); }
-function maxAssigned(){ return 1 + upgLevel("crewslot"); }
-function crewItemMult(){ return 1+itemsBonus("crew"); }
+function helperItemMult(){ return 1+itemsBonus("crew")+(upgLevel("crewslot")*upgDef("crewslot").per); }
+function isAreaUnlocked(key){ return state.unlockedAreas.includes(key); }
+function nextLockedArea(){
+  return AREA_ORDER.find(key=>!isAreaUnlocked(key));
+}
 
 function duoHeatActive(){ return !!area().guardLines && state.duoHeatUntil>now(); }
 function buffActive(){ return state.buffUntil>now(); }
-function actionsLocked(){ return state.debuffUntil>now() || state.travelUntil>now(); }
+function actionsLocked(){ return state.travelUntil>now(); }
+function policeActive(){ return state.debuffUntil>now(); }
 
 function addLog(msg){
   state.log.unshift({t:now(), msg:msg});
@@ -910,9 +928,10 @@ function xpGain(n){
 function rollBottle(){
   const bigBonus = bigFindBonus();
   const r = Math.random();
-  if(r < 0.10+bigBonus) return 0.40;       // iso pantillinen - harvinainen jackpot
-  else if(r < 0.42+bigBonus) return 0.15;  // tavallinen tölkki
-  else return 0.10;                        // pieni pullo tai muovi
+  if(r < 0.07+bigBonus) return {value:0.40, label:"iso muovipullo"};
+  if(r < 0.18+bigBonus) return {value:0.20, label:"lasi-/erikoispullo"};
+  if(r < 0.55+bigBonus) return {value:0.15, label:"0,33 l tölkki"};
+  return {value:0.10, label:"pieni pullo"};
 }
 
 function doDig(silent){
@@ -932,13 +951,16 @@ function doDig(silent){
   }
 
   const heat = duoHeatActive() ? 0.65 : 1;
+  const police = policeActive() ? 0.55 : 1;
+  const drunk = 1 + Math.min(state.drunkenness, 60)*0.004 - Math.max(0, state.drunkenness-70)*0.01;
   const buff = buffActive() ? 1.5 : 1;
   const mult = digYieldMult() * area().keraysMod * heat * buff * state.permMultiplier;
-  const amount = rollBottle() * mult;
+  const bottle = rollBottle();
+  const amount = Math.max(0.01, bottle.value * mult * police * drunk);
   state.pullot.count += 1;
   state.pullot.value += amount;
   xpGain(1);
-  if(!silent) addLog("Löysit pullon (arvo "+euro(amount)+"). Kassissa nyt "+state.pullot.count+"/"+capacity()+".");
+  if(!silent) addLog("Löysit: "+bottle.label+" (pantti "+euro(amount)+"). Kassissa nyt "+state.pullot.count+"/"+capacity()+".");
   render();
   save();
 }
@@ -950,12 +972,14 @@ function doBeg(silent){
   state.cooldownTotal.beg = cd;
 
   const heat = duoHeatActive() ? 0.65 : 1;
+  const police = policeActive() ? 0.55 : 1;
+  const drunk = state.drunkenness > 75 ? 0.65 : (state.drunkenness > 45 ? 0.85 : 1);
   const maineMult = 0.7 + (state.maine/100)*0.6;
   const base = 0.05 + Math.random()*0.25;
-  const amount = base * begYieldMult() * area().begMod * maineMult * heat * state.permMultiplier;
-  state.kolikot += amount;
+  const amount = base * begYieldMult() * area().begMod * maineMult * heat * police * drunk * state.permMultiplier;
+  earnMoney(amount);
   xpGain(1);
-  if(!silent) addLog("Sait "+euro(amount)+" kolikkoa ohikulkijoilta.");
+  if(!silent) addLog("Sait "+euro(amount)+" rahaa ohikulkijoilta.");
   render();
   save();
 }
@@ -981,6 +1005,26 @@ function doBum(silent){
   save();
 }
 
+function doDrinkBeer(silent){
+  if(actionsLocked() || now() < state.cooldownEnd.beer || state.beers <= 0) return;
+  const cd = 1800*cooldownMult();
+  state.cooldownEnd.beer = now()+cd;
+  state.cooldownTotal.beer = cd;
+  state.beers -= 1;
+  state.drunkenness = clamp(state.drunkenness + 12, 0, 100);
+  state.buffUntil = Math.max(state.buffUntil, now() + 25000);
+  if(state.pullot.count < capacity()){
+    state.pullot.count += 1;
+    state.pullot.value += 0.15;
+    if(!silent) addLog("Joit oluen. Humala nousi ja tyhjä 0,33 l tölkki meni kassiin (+0,15 € panttia).");
+  } else if(!silent) {
+    addLog("Joit oluen. Humala nousi, mutta kassi oli täynnä ja tyhjä tölkki jäi matkalle.");
+  }
+  xpGain(0.5);
+  render();
+  save();
+}
+
 function doReturn(silent){
   if(actionsLocked() || now() < state.cooldownEnd.ret) return;
   if(!area().returnPoint || state.pullot.count<=0) return;
@@ -997,8 +1041,7 @@ function doReturn(silent){
   } else {
     if(!silent) addLog("Veit "+count+" pulloa palautukseen: "+euro(value)+".");
   }
-  state.pantit += value;
-  state.lifetimePantit += value;
+  earnMoney(value);
   state.pullot = {count:0, value:0};
   xpGain(4);
   render();
@@ -1026,8 +1069,8 @@ function openFullBottleEvent(){
 
   const returnBtn = document.createElement("button");
   returnBtn.className = "modal-btn-b";
-  returnBtn.textContent = "Vie pantille heti";
-  returnBtn.onclick = ()=> resolveFullBottle("return");
+  returnBtn.textContent = "Ota mukaan";
+  returnBtn.onclick = ()=> resolveFullBottle("keep");
 
   actions.appendChild(drinkBtn);
   actions.appendChild(returnBtn);
@@ -1040,7 +1083,7 @@ function openFullBottleEvent(){
     secs -= 1;
     if(secs <= 0){
       clearInterval(window.__hbModalInterval);
-      resolveFullBottle("return");
+      resolveFullBottle("keep");
       return;
     }
     timerEl.textContent = "Päätät itse " + secs + " sekunnissa...";
@@ -1054,14 +1097,19 @@ function resolveFullBottle(choice){
   modalOpen = false;
 
   if(choice === "drink"){
+    state.drunkenness = clamp(state.drunkenness + 12, 0, 100);
     state.buffUntil = now() + 30000;
     state.maine = clamp(state.maine-1, 0, 100);
-    addLog("Otit kulauksen. Homma sujuu 30 sekuntia rennommin.");
+    if(state.pullot.count < capacity()){
+      state.pullot.count += 1;
+      state.pullot.value += 0.15;
+      addLog("Joit täyden tölkin. Humala nousi ja tyhjä 0,33 l tölkki meni kassiin (+0,15 €).");
+    } else {
+      addLog("Joit täyden tölkin. Humala nousi, mutta kassi oli täynnä.");
+    }
   } else {
-    const amount = 0.40 * digYieldMult() * area().keraysMod * state.permMultiplier;
-    state.pantit += amount;
-    state.lifetimePantit += amount;
-    addLog("Veit sen suoraan pantille itse: "+euro(amount)+". Järkevää.");
+    state.beers += 1;
+    addLog("Laitoit täyden 0,33 l tölkin talteen. Sen voi juoda myöhemmin ja palauttaa tyhjänä.");
     xpGain(2);
   }
   render();
@@ -1093,37 +1141,35 @@ function tickAmbientEvents(){
 
   if(Math.random() < 0.006){
     const pool = ["tourist","kela","foundcash","nicebag"];
-    if(state.crew.some(c=>c.assigned)) pool.push("poach");
+    if(state.crew.length > 0) pool.push("route");
     if(state.items.length < ITEMS_POOL.length) pool.push("loot");
     if(state.pullot.count > 0) pool.push("rivalsteal");
     const kind = pick(pool);
     if(kind==="tourist"){
       const amount = (0.5+Math.random()*1.5)*state.permMultiplier;
-      state.kolikot += amount;
+      earnMoney(amount);
       addLog("Turisti luulee sinua katusoittajaksi ja pudottaa "+euro(amount)+" käteen.");
     } else if(kind==="kela"){
       if(state.maine < 30){
         const total = totalCash();
         if(total > 0){
           const loss = total*0.2;
-          state.pantit -= loss*(state.pantit/total);
-          state.kolikot -= loss*(state.kolikot/total);
+          spendCash(loss);
           addLog("Kelan tarkastaja soittaa yllättäen etkä osaa selittää kaikkea. Tukia leikataan: -"+euro(loss)+".");
         }
       } else {
         state.maine = clamp(state.maine+3, 0, 100);
         addLog("Kelan tarkastaja soittaa. Selvisit puhtain paperein.");
       }
-    } else if(kind==="poach"){
-      const assigned = state.crew.filter(c=>c.assigned);
-      const unit = pick(assigned);
-      const leaveChance = clamp(0.5 - unit.sisu*0.04, 0.05, 0.6);
-      if(Math.random() < leaveChance){
-        state.crew = state.crew.filter(c=>c.id!==unit.id);
-        const rivalName = pick(RIVALS);
-        addLog(unit.name+" häviää yhtäkkiä porukasta. Joku näki hänet myöhemmin "+rivalName+" seurassa.");
+    } else if(kind==="route"){
+      const unit = pick(state.crew);
+      if(Math.random() < 0.65){
+        const amount = (0.15 + Math.random()*0.6) * state.permMultiplier * helperItemMult();
+        earnMoney(amount);
+        addLog(unit.name+" teki ylimääräisen palautuslenkin: "+euro(amount)+".");
       } else {
-        addLog(unit.name+" kieltäytyy pullosta ja jää paikoilleen.");
+        state.helperMult = Math.max(0.75, state.helperMult*0.96);
+        addLog(unit.name+" jäi suustaan kiinni ja palautusreitti hidastui hetkeksi.");
       }
     } else if(kind==="loot"){
       const notOwned = ITEMS_POOL.filter(it=>!state.items.includes(it.id));
@@ -1132,12 +1178,17 @@ function tickAmbientEvents(){
       addLog("Löysit jotain: "+it.name+". "+it.desc);
     } else if(kind==="foundcash"){
       const amount = (0.8 + Math.random()*2.2) * state.permMultiplier;
-      state.kolikot += amount;
+      earnMoney(amount);
       addLog("Löysit maasta rypistyneen setelin! "+euro(amount)+" suoraan taskuun.");
     } else if(kind==="nicebag"){
-      const extra = Math.floor(1 + Math.random()*2);
-      state.tupakat += extra;
-      addLog('Vanha tuttu tuputtaa lisää tupakkaa: "ota nääkin, maksat sit joskus takas."');
+      if(Math.random() < 0.35){
+        state.beers += 1;
+        addLog('Vanha tuttu ojentaa yhden avaamattoman oluen: "ota tää, palautat tölkin sit."');
+      } else {
+        const extra = Math.floor(1 + Math.random()*2);
+        state.tupakat += extra;
+        addLog('Vanha tuttu tuputtaa lisää tupakkaa: "ota nääkin, maksat sit joskus takas."');
+      }
     } else if(kind==="rivalsteal"){
       const lossCount = Math.max(1, Math.ceil(state.pullot.count * (0.3 + Math.random()*0.4)));
       const lossValue = state.pullot.value * (lossCount / state.pullot.count);
@@ -1150,42 +1201,43 @@ function tickAmbientEvents(){
 }
 
 function tickCrewBattle(){
-  const assigned = state.crew.filter(c=>c.assigned);
-  if(assigned.length === 0) return;
+  if(state.crew.length === 0) return;
   const interval = area().contested ? 37500 : 75000;
   if(now() - state.lastBattleAt < interval) return;
   state.lastBattleAt = now();
 
-  const basePower = assigned.reduce((s,c)=>s+c.puhe+c.nokke+c.sisu,0);
-  const yourPower = basePower * crewItemMult();
-  const swing = area().contested ? [0.5,1.0] : [0.55,0.8];
+  const basePower = state.crew.reduce((s,c)=>s+c.bottles+c.coins+(c.smokes*2)+(c.beers||0)*3,0);
+  const yourPower = basePower * helperItemMult();
+  const swing = area().contested ? [0.55,0.85] : [0.55,0.6];
   const rivalPower = Math.round(yourPower * (swing[0] + Math.random()*swing[1]));
   const rivalName = pick(RIVALS);
-  const top = assigned.reduce((a,b)=> (a.puhe+a.nokke+a.sisu) > (b.puhe+b.nokke+b.sisu) ? a : b);
+  const top = state.crew.reduce((a,b)=> (a.bottles+a.coins+a.smokes+(a.beers||0)) > (b.bottles+b.coins+b.smokes+(b.beers||0)) ? a : b);
   const swingAmt = area().contested ? 0.22 : 0.15;
 
   if(yourPower >= rivalPower){
-    state.battleMult = Math.min(2.0, state.battleMult*(1+swingAmt));
+    state.helperMult = Math.min(2.0, state.helperMult*(1+swingAmt));
     state.maine = clamp(state.maine+2, 0, 100);
-    addLog(top.name+" tuijotti kunnes "+rivalName+" luovutti ja häipyi.");
+    addLog(top.name+" piti palautusreitin rauhallisena, vaikka "+rivalName+" pyöri lähellä.");
     xpGain(6);
   } else {
-    state.battleMult = Math.max(0.5, state.battleMult*(1-swingAmt*0.6));
+    state.helperMult = Math.max(0.65, state.helperMult*(1-swingAmt*0.6));
     state.maine = clamp(state.maine-2, 0, 100);
-    addLog(rivalName+" tuli isommalla porukalla. "+top.name+" perääntyi hetkeksi.");
+    addLog(rivalName+" sotki palautusreittiä. "+top.name+" joutui kiertämään pidempää kautta.");
     xpGain(2);
   }
   save();
 }
 
 function tickPassiveIncome(){
-  const assigned = state.crew.filter(c=>c.assigned);
-  if(assigned.length === 0) return;
-  const power = assigned.reduce((s,c)=>s+c.puhe+c.nokke+c.sisu,0) * crewItemMult();
-  const income = power*0.008*state.permMultiplier*state.battleMult;
-  state.pantit += income;
-  state.lifetimePantit += income;
-  state.battleMult += (1-state.battleMult)*0.01;
+  if(state.crew.length === 0) return;
+  const mult = helperItemMult()*state.permMultiplier*state.helperMult;
+  const bottlePower = state.crew.reduce((s,c)=>s+c.bottles,0);
+  const coinPower = state.crew.reduce((s,c)=>s+c.coins,0);
+  const income = ((bottlePower*0.006) + (coinPower*0.004)) * mult;
+  earnMoney(income);
+  if(Math.random() < state.crew.reduce((s,c)=>s+c.smokes,0)*0.006) state.tupakat += 1;
+  if(Math.random() < state.crew.reduce((s,c)=>s+(c.beers||0),0)*0.004) state.beers += 1;
+  state.helperMult += (1-state.helperMult)*0.01;
 }
 
 function tickAutomation(){
@@ -1196,15 +1248,19 @@ function tickAutomation(){
   if(state.autoOwned.return && state.autoOn.return && area().returnPoint && state.pullot.count>=capacity()) doReturn(true);
 }
 
+function tickVitals(){
+  if(state.drunkenness > 0) state.drunkenness = Math.max(0, state.drunkenness - 0.35);
+}
+
 /* ============================= RENDER ============================= */
 
 function renderReceipt(){
-  document.getElementById("rPantit").textContent = euro(state.pantit);
-  document.getElementById("rKolikot").textContent = euro(state.kolikot);
+  document.getElementById("rMoney").textContent = euro(state.money);
+  document.getElementById("rBeers").textContent = Math.floor(state.beers)+" tölkkiä";
   document.getElementById("rTupakat").textContent = Math.floor(state.tupakat)+" kpl";
-  document.getElementById("rTotal").textContent = euro(totalCash());
-  document.getElementById("rLifetime").textContent = euro(state.lifetimePantit);
-  document.getElementById("rMult").textContent = "×"+state.permMultiplier.toFixed(1);
+  document.getElementById("rDrunk").textContent = Math.round(state.drunkenness)+" / 100";
+  document.getElementById("rLifetime").textContent = euro(state.lifetimeMoney);
+  document.getElementById("rMult").textContent = "Uusi alku ×"+state.permMultiplier.toFixed(1);
 }
 
 function renderMaine(){
@@ -1219,17 +1275,33 @@ function renderAreaTabs(){
   wrap.innerHTML = "";
   AREA_ORDER.forEach(key=>{
     const a = AREAS[key];
-    const unlocked = state.lifetimePantit >= a.unlockAt;
+    const unlocked = isAreaUnlocked(key);
+    const next = key === nextLockedArea();
+    const canUnlock = next && totalCash() >= a.unlockCost;
     const btn = document.createElement("button");
     btn.className = "area-tab" + (state.area===key ? " active":"") + (!unlocked ? " locked":"");
-    btn.innerHTML = (!unlocked ? '<span class="lockmark">&#128274;</span>' : "") + a.name + (!unlocked ? ' ('+euro(a.unlockAt)+')':"");
+    btn.innerHTML = unlocked ? a.name : ((canUnlock ? "Avaa " : '<span class="lockmark">&#128274;</span>') + a.name + ' ('+euro(a.unlockCost)+')');
     if(unlocked){
       btn.onclick = ()=> travelTo(key);
+    } else if(canUnlock){
+      btn.classList.remove("locked");
+      btn.onclick = ()=> unlockArea(key);
     }
     wrap.appendChild(btn);
   });
   document.getElementById("areaHeading").textContent = area().name.toUpperCase();
   document.getElementById("areaDesc").textContent = area().desc;
+}
+
+function unlockArea(key){
+  const a = AREAS[key];
+  if(!a || isAreaUnlocked(key) || key !== nextLockedArea()) return;
+  if(totalCash() < a.unlockCost) return;
+  spendCash(a.unlockCost);
+  state.unlockedAreas.push(key);
+  addLog("Avasit uuden paikan: "+a.name+" ("+euro(a.unlockCost)+").");
+  render();
+  save();
 }
 
 function travelTo(key){
@@ -1271,11 +1343,19 @@ function renderSign(){
 function renderCartStatus(){
   const el = document.getElementById("cartStatus");
   const cap = capacity();
-  let html = 'Kassissa <b>'+state.pullot.count+' / '+cap+'</b> pulloa &middot; arvo <b>'+euro(state.pullot.value)+'</b>';
+  let html =
+    '<div><span class="cart-stat-label">Kassissa</span><b>'+state.pullot.count+' / '+cap+'</b></div>'+
+    '<div><span class="cart-stat-label">Panttiarvo</span><b>'+euro(state.pullot.value)+'</b></div>'+
+    '<div><span class="cart-stat-label">Automaatti</span><b>'+(area().returnPoint ? "kyllä" : "ei")+'</b></div>';
   if(!area().returnPoint){
-    html += '<div class="cart-hint">Ei palautusautomaattia täällä. Automaatit löytyvät Duolta, Keskustorilta ja Ratinasta.</div>';
+    html += '<div class="cart-hint">Ei palautusautomaattia täällä. Automaatit löytyvät Duolta, Kalevan Prismasta, Ratinasta ja Keskustorilta.</div>';
   } else if(state.pullot.count===0){
-    html += '<div class="cart-hint">Kassi tyhjä. Kaiva ensin pulloja.</div>';
+    html += '<div class="cart-hint">Kassi tyhjä. Kerää ensin pulloja ja tölkkejä.</div>';
+  }
+  if(duoHeatActive()){
+    html += '<div class="cart-hint">Vartija hermostuu: keruu ja kerjääminen tuottavat hetken vähemmän. Voit jatkaa tai siirtyä toiseen avattuun paikkaan.</div>';
+  } else if(policeActive()){
+    html += '<div class="cart-hint">Poliisi pyysi liikkumaan: toimia voi jatkaa, mutta tuotot ovat hetken heikommat.</div>';
   }
   el.innerHTML = html;
 }
@@ -1290,6 +1370,9 @@ function renderActionButtons(){
     {id:"beg", icon:"🤲", title:"Kerjää rahaa", desc:"Pyydä ohikulkijoilta pikkurahaa.", yield:"~"+euro(0.05*begYieldMult()*area().begMod)+"–"+euro(0.30*begYieldMult()*area().begMod), fn:()=>doBeg(false), end:state.cooldownEnd.beg, autoKey:"beg"},
     {id:"bum", icon:"🚬", title:"Pummaa tupakkaa", desc:"Kysy tupakkaa vakiokasvoilta.", yield:"~1–2 kpl", fn:()=>doBum(false), end:state.cooldownEnd.bum, autoKey:"bum"}
   ];
+  if(state.beers > 0){
+    acts.push({id:"beer", icon:"🍺", title:"Juo olut", desc:"Nosta humalaa, saat hetkeksi keruubuustin ja tyhjän 0,33 l tölkin.", yield:"+0,15 € tölkki", fn:()=>doDrinkBeer(false), end:state.cooldownEnd.beer, autoKey:null});
+  }
   if(area().returnPoint){
     acts.push({id:"ret", icon:"♻️", title:"Palauta pullot", desc:"Vie kassin pullot automaattiin.", yield: state.pullot.count>0 ? euro(state.pullot.value) : "tyhjä", fn:()=>doReturn(false), end:state.cooldownEnd.ret, autoKey:"return", extraDisabled: state.pullot.count<=0});
   }
@@ -1364,20 +1447,23 @@ function renderShopHTML(){
 }
 
 function renderCrewHTML(){
-  const assignedCount = state.crew.filter(c=>c.assigned).length;
-  let html = '<div class="crew-summary">Vahdissa <b>'+assignedCount+' / '+maxAssigned()+'</b> tyyppiä. '+
-    (assignedCount>0 ? 'Tuovat taustatuloa ja pitävät rivit tolkussa kilpailevia jengejä vastaan.' : 'Ei ketään vahdissa &mdash; rekrytoi joku alta.') +
-    '<br>Jengin muoti juuri nyt: <b>×'+state.battleMult.toFixed(2)+'</b></div>';
+  const bottlePower = state.crew.reduce((s,c)=>s+c.bottles,0);
+  const coinPower = state.crew.reduce((s,c)=>s+c.coins,0);
+  const smokePower = state.crew.reduce((s,c)=>s+c.smokes,0);
+  const beerPower = state.crew.reduce((s,c)=>s+(c.beers||0),0);
+  let html = '<div class="crew-summary">Juoksupojat ovat aina töissä heti palkkauksen jälkeen. '+
+    (state.crew.length>0 ? 'He tuovat taustalla rahaa, tupakkaa ja joskus oluita.' : 'Ei vielä ketään hommissa.')+
+    '<br>Reitin luotettavuus: <b>×'+state.helperMult.toFixed(2)+'</b> &middot; tehot: pantti <b>'+bottlePower+'</b>, raha <b>'+coinPower+'</b>, tupakka <b>'+smokePower+'</b>, olut <b>'+beerPower+'</b></div>';
 
-  html += '<div class="panel-title">Oma porukka</div>';
+  html += '<div class="panel-title">Juoksupojat</div>';
   if(state.crew.length===0){
     html += '<div class="log-empty">Ei vielä ketään. Rekrytoi alta tupakoilla.</div>';
   } else {
     state.crew.forEach(c=>{
       html += '<div class="card"><div class="card-row">'+
         '<div><div class="card-title">'+c.name+'</div>'+
-        '<div class="crew-stats"><span>PUHE <b>'+c.puhe+'</b></span><span>NOKKE <b>'+c.nokke+'</b></span><span>SISU <b>'+c.sisu+'</b></span></div></div>'+
-        '<button class="assign-toggle '+(c.assigned?"on":"")+'" data-crewtoggle="'+c.id+'">'+(c.assigned?"VAHDISSA":"KOTONA")+'</button>'+
+        '<div class="crew-stats"><span>PANTTI <b>'+c.bottles+'</b></span><span>RAHA <b>'+c.coins+'</b></span><span>TUPAKKA <b>'+c.smokes+'</b></span><span>OLUT <b>'+(c.beers||0)+'</b></span></div></div>'+
+        '<div class="card-stats">töissä</div>'+
         '</div></div>';
     });
   }
@@ -1386,17 +1472,18 @@ function renderCrewHTML(){
   RECRUITS.forEach(r=>{
     if(state.crew.some(c=>c.id===r.id)) return;
     const crewLocked = r.requireCrew && state.crew.length < r.requireCrew;
-    const areaLocked = r.requireAreaUnlocked && state.lifetimePantit < AREAS[r.requireAreaUnlocked].unlockAt;
+    const areaLocked = r.requireAreaUnlocked && !isAreaUnlocked(r.requireAreaUnlocked);
     const locked = crewLocked || areaLocked;
-    const afford = state.tupakat >= r.costTupakat && totalCash() >= r.costCash;
+    const afford = state.tupakat >= r.costTupakat && totalCash() >= r.costCash && state.beers >= (r.costBeers||0);
     let costLabel = r.costTupakat+" tupakkaa";
     if(r.costCash>0) costLabel += " + "+euro(r.costCash);
+    if(r.costBeers>0) costLabel += " + "+r.costBeers+" olut";
     let lockedMsg = "";
     if(crewLocked) lockedMsg = "Vaatii vähintään "+r.requireCrew+" muuta porukassa.";
     else if(areaLocked) lockedMsg = "Vaatii alueen "+AREAS[r.requireAreaUnlocked].name+" avaamisen.";
     html += '<div class="card"><div class="card-row">'+
       '<div><div class="card-title">'+r.name+'</div><div class="card-desc">'+(locked ? lockedMsg : r.blurb)+'</div>'+
-      '<div class="crew-stats"><span>PUHE <b>'+r.puhe+'</b></span><span>NOKKE <b>'+r.nokke+'</b></span><span>SISU <b>'+r.sisu+'</b></span></div></div>'+
+      '<div class="crew-stats"><span>PANTTI <b>'+r.bottles+'</b></span><span>RAHA <b>'+r.coins+'</b></span><span>TUPAKKA <b>'+r.smokes+'</b></span><span>OLUT <b>'+(r.beers||0)+'</b></span></div></div>'+
       '<button class="buy-btn" data-recruit="'+r.id+'" '+((locked||!afford)?"disabled":"")+'>'+costLabel+'</button>'+
       '</div></div>';
   });
@@ -1433,7 +1520,7 @@ function renderHahmoHTML(){
 function renderLogHTML(){
   let html = '<div class="panel-title">Tapahtumaloki</div><div class="log-list">';
   if(state.log.length===0){
-    html += '<div class="log-empty">Ei vielä mitään. Ala kaivamaan.</div>';
+    html += '<div class="log-empty">Ei vielä mitään. Ala kerätä pulloja.</div>';
   } else {
     state.log.slice(0,40).forEach(e=>{
       const time = new Date(e.t).toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"});
@@ -1445,16 +1532,16 @@ function renderLogHTML(){
 }
 
 function renderPrestigeHTML(){
-  const newSince = state.lifetimePantit - state.lastPrestigePantit;
+  const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
   const canGo = newSince >= 20;
   const gain = Math.max(0.1, Math.floor(newSince/50)*0.1);
   let html = '<div class="panel-title">Uusi Alku</div>';
   html += '<div class="prestige-box">'+
     '<div>Nykyinen kerroin: <span class="prestige-num">×'+state.permMultiplier.toFixed(1)+'</span></div>'+
     '<div style="font-size:12px;color:var(--sumu-dim);margin-top:6px;line-height:1.5;">'+
-    'Kun tilanne menee riittävän huonoksi, heräät jossain uudessa. Pantit, kolikot, tupakat, kassi ja porukka nollautuvat, mutta kartta, taso ja maine pysyvät suunnilleen ennallaan, ja saat pysyvän kertoimen kaikkeen ansaittuun.'+
+    'Kun tilanne menee riittävän huonoksi, heräät jossain uudessa. Raha, oluet, tupakat, kassi ja juoksupojat nollautuvat, mutta avatut paikat, taso ja maine pysyvät suunnilleen ennallaan. Saat pysyvän kertoimen kaikkeen ansaittuun rahaan.'+
     '</div>'+
-    '<div style="font-size:12px;margin-top:8px;">Uutta pantti-ansiota edellisen alun jälkeen: <b>'+euro(newSince)+'</b> '+(canGo ? '(tuo ×'+gain.toFixed(1)+' lisää)' : '(tarvitset vähintään 20,00 € päästäksesi uuteen alkuun)')+'</div>'+
+    '<div style="font-size:12px;margin-top:8px;">Uusia ansioita edellisen alun jälkeen: <b>'+euro(newSince)+'</b> '+(canGo ? '(tuo ×'+gain.toFixed(1)+' lisää)' : '(tarvitset vähintään 20,00 € päästäksesi uuteen alkuun)')+'</div>'+
     '<button class="prestige-btn" id="prestigeBtn" '+(canGo?"":"disabled")+'>Uusi Alku</button>'+
     '</div>';
   html += '<button class="reset-link" id="hardResetBtn">Tyhjennä koko tallennus</button>';
@@ -1467,9 +1554,6 @@ function bindTabContentEvents(){
   });
   document.querySelectorAll("[data-recruit]").forEach(btn=>{
     btn.onclick = ()=> recruit(btn.getAttribute("data-recruit"));
-  });
-  document.querySelectorAll("[data-crewtoggle]").forEach(btn=>{
-    btn.onclick = ()=> toggleAssign(btn.getAttribute("data-crewtoggle"));
   });
   const prestigeBtn = document.getElementById("prestigeBtn");
   if(prestigeBtn){
@@ -1509,48 +1593,33 @@ function recruit(id){
   const r = RECRUITS.find(x=>x.id===id);
   if(state.crew.some(c=>c.id===id)) return;
   if(r.requireCrew && state.crew.length < r.requireCrew) return;
-  if(r.requireAreaUnlocked && state.lifetimePantit < AREAS[r.requireAreaUnlocked].unlockAt) return;
-  if(state.tupakat < r.costTupakat || totalCash() < r.costCash) return;
+  if(r.requireAreaUnlocked && !isAreaUnlocked(r.requireAreaUnlocked)) return;
+  if(state.tupakat < r.costTupakat || totalCash() < r.costCash || state.beers < (r.costBeers||0)) return;
   state.tupakat -= r.costTupakat;
+  state.beers -= (r.costBeers||0);
   spendCash(r.costCash);
-  state.crew.push({id:r.id, name:r.name, puhe:r.puhe, nokke:r.nokke, sisu:r.sisu, assigned:false});
-  addLog(r.name+" liittyy porukkaan.");
-  render();
-  save();
-}
-
-function toggleAssign(id){
-  const c = state.crew.find(x=>x.id===id);
-  if(!c) return;
-  if(!c.assigned){
-    const assignedCount = state.crew.filter(x=>x.assigned).length;
-    if(assignedCount >= maxAssigned()){
-      addLog("Ei tilaa vahdissa juuri nyt. Osta lisää paikkoja kaupasta.");
-      renderTabContent();
-      return;
-    }
-  }
-  c.assigned = !c.assigned;
+  state.crew.push({id:r.id, name:r.name, bottles:r.bottles, coins:r.coins, smokes:r.smokes, beers:r.beers||0});
+  addLog(r.name+" aloitti juoksupoikana.");
   render();
   save();
 }
 
 function doPrestige(){
-  const newSince = state.lifetimePantit - state.lastPrestigePantit;
+  const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
   if(newSince < 20) return;
   const gain = Math.max(0.1, Math.floor(newSince/50)*0.1);
   state.permMultiplier = Math.round((state.permMultiplier+gain)*10)/10;
-  state.lastPrestigePantit = state.lifetimePantit;
+  state.lastPrestigeMoney = state.lifetimeMoney;
   state.uusiAlkuCount += 1;
-  state.pantit = 0; state.kolikot = 0; state.tupakat = 0;
+  state.money = 0; state.tupakat = 0; state.beers = 0; state.drunkenness = 0;
   state.pullot = {count:0, value:0};
   state.crew = [];
   state.upgrades = {karry:0,kyltti:0,pipo:0,silma:0,crewslot:0};
   state.autoOwned = {dig:false,beg:false,bum:false,return:false};
   state.autoOn = {dig:false,beg:false,bum:false,return:false};
-  state.battleMult = 1;
+  state.helperMult = 1;
   state.maine = Math.round((state.maine+50)/2);
-  state.cooldownEnd = {dig:0,beg:0,bum:0,ret:0};
+  state.cooldownEnd = {dig:0,beg:0,bum:0,ret:0,beer:0};
   state.debuffUntil = 0; state.duoHeatUntil = 0; state.buffUntil = 0;
 
   const wake = pick([
@@ -1595,14 +1664,28 @@ function buildSceneSVG(key){
       birchSVG(505,60,0.85)+
       '</svg>';
   }
-  if(key==="ranta"){
+  if(key==="juoppopenkit"){
     return '<svg '+common+'>'+
-      '<rect width="600" height="120" fill="#4a5560"/>'+
-      '<rect y="120" width="600" height="110" fill="#3b6f7c"/>'+
-      waveLines()+
-      '<rect y="196" width="600" height="34" fill="#4d5940"/>'+
-      reedsSVG(60,190)+reedsSVG(500,192)+reedsSVG(260,198)+
-      birchSVG(120,120,1)+birchSVG(430,110,0.8)+
+      '<rect width="600" height="230" fill="#41444b"/>'+
+      '<rect y="148" width="600" height="82" fill="#2b2d32"/>'+
+      '<rect x="30" y="52" width="190" height="96" fill="#54575f"/>'+
+      '<rect x="30" y="52" width="190" height="8" fill="#166857"/>'+
+      genWindows(44,68,160,54,22,16,5,2)+
+      benchSVG(260,178)+benchSVG(390,188)+
+      '<rect x="92" y="178" width="18" height="26" rx="3" fill="#77756f"/><rect x="96" y="172" width="10" height="8" fill="#d9a441"/>'+
+      '<circle cx="345" cy="198" r="4" fill="#d9a441"/><circle cx="356" cy="202" r="3" fill="#c0503f"/>'+
+      birchSVG(520,95,0.75)+
+      '</svg>';
+  }
+  if(key==="kaarmekallio"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="130" fill="#4a5560"/>'+
+      '<rect y="130" width="600" height="100" fill="#3e4d3b"/>'+
+      '<polygon points="0,210 100,120 220,210" fill="#55585f"/>'+
+      '<polygon points="150,220 320,105 470,220" fill="#4a4d55"/>'+
+      '<polygon points="360,214 500,125 620,214" fill="#5b5d63"/>'+
+      '<path d="M40 190 C160 160 280 186 420 150 S560 170 600 145" stroke="#8a6a45" stroke-width="8" fill="none" opacity="0.75"/>'+
+      reedsSVG(80,185)+reedsSVG(510,190)+birchSVG(70,95,0.8)+birchSVG(500,85,0.7)+
       '</svg>';
   }
   if(key==="laituri"){
@@ -1625,16 +1708,30 @@ function buildSceneSVG(key){
       '<rect x="440" y="205" width="70" height="14" rx="3" fill="#ece3cc" opacity="0.7"/>'+
       '</svg>';
   }
-  if(key==="keskustori"){
+  if(key==="prisma"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="230" fill="#3c4249"/>'+
+      '<rect x="55" y="42" width="320" height="118" fill="#526d77"/>'+
+      '<rect x="55" y="42" width="320" height="18" fill="#d9a441"/>'+
+      '<text x="74" y="35" fill="#e4e2d8" font-family="Oswald, sans-serif" font-size="19" letter-spacing="1">KALEVAN PRISMA</text>'+
+      genWindows(78,72,260,58,28,20,6,2,"#a9d3de")+
+      '<rect y="170" width="600" height="60" fill="#2b2d32"/>'+
+      vendingMachineSVG(430,142)+
+      '<rect x="142" y="180" width="42" height="24" rx="3" fill="#77756f"/><circle cx="150" cy="207" r="4" fill="#1b1c20"/><circle cx="178" cy="207" r="4" fill="#1b1c20"/>'+
+      birchSVG(510,110,0.72)+
+      '</svg>';
+  }
+  if(key==="asema"){
     return '<svg '+common+'>'+
       '<rect width="600" height="230" fill="#454850"/>'+
-      '<rect y="140" width="600" height="90" fill="#5b5d63"/>'+
-      '<rect x="30" y="40" width="200" height="115" fill="#7a4a3a"/>'+
-      '<rect x="30" y="40" width="200" height="10" fill="#d9a441"/>'+
-      genWindows(42,58,180,70,22,16,6,4)+
-      flagSVG(260,50)+flagSVG(285,45)+flagSVG(310,52)+
-      fountainSVG(440,170)+
-      '<circle cx="120" cy="200" r="3" fill="#77756f"/><circle cx="132" cy="204" r="3" fill="#77756f"/><circle cx="108" cy="206" r="3" fill="#77756f"/>'+
+      '<rect x="60" y="40" width="310" height="100" fill="#6b4d3f"/>'+
+      '<rect x="60" y="40" width="310" height="12" fill="#c9c4b2"/>'+
+      '<text x="88" y="34" fill="#e4e2d8" font-family="Oswald, sans-serif" font-size="18" letter-spacing="1">RAUTATIEASEMA</text>'+
+      genWindows(82,62,250,48,24,18,7,2,"#2b2d32")+
+      '<rect y="150" width="600" height="80" fill="#2b2d32"/>'+
+      '<line x1="0" y1="190" x2="600" y2="190" stroke="#77756f" stroke-width="4"/>'+
+      '<line x1="0" y1="204" x2="600" y2="204" stroke="#77756f" stroke-width="4"/>'+
+      '<rect x="410" y="152" width="120" height="28" rx="4" fill="#d9a441"/><rect x="426" y="158" width="24" height="12" fill="#2b2d32"/><rect x="462" y="158" width="24" height="12" fill="#2b2d32"/><circle cx="430" cy="182" r="5" fill="#1b1c20"/><circle cx="510" cy="182" r="5" fill="#1b1c20"/>'+
       '</svg>';
   }
   if(key==="koskipuisto"){
@@ -1660,6 +1757,18 @@ function buildSceneSVG(key){
       '<rect y="196" width="600" height="34" fill="#2b2d32"/>'+
       vendingMachineSVG(440,150)+
       birchSVG(30,120,0.7)+
+      '</svg>';
+  }
+  if(key==="keskustori"){
+    return '<svg '+common+'>'+
+      '<rect width="600" height="230" fill="#454850"/>'+
+      '<rect y="140" width="600" height="90" fill="#5b5d63"/>'+
+      '<rect x="30" y="40" width="200" height="115" fill="#7a4a3a"/>'+
+      '<rect x="30" y="40" width="200" height="10" fill="#d9a441"/>'+
+      genWindows(42,58,180,70,22,16,6,4)+
+      flagSVG(260,50)+flagSVG(285,45)+flagSVG(310,52)+
+      fountainSVG(440,170)+
+      '<circle cx="120" cy="200" r="3" fill="#77756f"/><circle cx="132" cy="204" r="3" fill="#77756f"/><circle cx="108" cy="206" r="3" fill="#77756f"/>'+
       '</svg>';
   }
   // finlayson
@@ -1807,6 +1916,7 @@ function render(){
 }
 
 function tick(){
+  tickVitals();
   tickPassiveIncome();
   tickCrewBattle();
   tickAmbientEvents();
@@ -1870,14 +1980,27 @@ async function load(){
     if(value){
       const loaded = JSON.parse(value);
       state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), loaded);
+      state.money = typeof loaded.money === "number" ? loaded.money : ((loaded.pantit || 0) + (loaded.kolikot || 0));
+      state.lifetimeMoney = typeof loaded.lifetimeMoney === "number" ? loaded.lifetimeMoney : Math.max(loaded.lifetimePantit || 0, state.money);
+      state.lastPrestigeMoney = typeof loaded.lastPrestigeMoney === "number" ? loaded.lastPrestigeMoney : (loaded.lastPrestigePantit || 0);
+      state.beers = loaded.beers || 0;
+      state.drunkenness = loaded.drunkenness || 0;
+      state.helperMult = loaded.helperMult || loaded.battleMult || 1;
       // "pullot" is the canonical field; a brief experimental build called it "kerays" - migrate either.
       state.pullot = Object.assign({count:0,value:0}, loaded.pullot || loaded.kerays || {});
       state.upgrades = Object.assign({karry:0,kyltti:0,pipo:0,silma:0,crewslot:0}, loaded.upgrades);
       state.autoOwned = Object.assign({dig:false,beg:false,bum:false,return:false}, loaded.autoOwned);
       state.autoOn = Object.assign({dig:false,beg:false,bum:false,return:false}, loaded.autoOn);
+      state.unlockedAreas = Array.isArray(loaded.unlockedAreas) ? loaded.unlockedAreas.filter(key=>AREAS[key]) : AREA_ORDER.filter(key=>AREAS[key].unlockCost <= (loaded.lifetimePantit || 0));
+      if(!state.unlockedAreas.includes("duo")) state.unlockedAreas.unshift("duo");
+      state.crew = (loaded.crew || []).map(c=>{
+        if(typeof c.bottles === "number") return c;
+        return {id:c.id, name:c.name, bottles:c.nokke || 1, coins:c.puhe || 1, smokes:Math.max(0, Math.round((c.sisu || 0)/5)), beers:0};
+      });
       state.debuffUntil = 0; state.duoHeatUntil = 0; state.travelUntil = 0;
-      state.cooldownEnd = {dig:0,beg:0,bum:0,ret:0};
+      state.cooldownEnd = {dig:0,beg:0,bum:0,ret:0,beer:0};
       if(!AREAS[state.area]) state.area = "duo";
+      if(!isAreaUnlocked(state.area)) state.area = "duo";
     }
   }catch(e){ /* no save yet */ }
 }

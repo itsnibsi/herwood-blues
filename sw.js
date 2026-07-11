@@ -1,7 +1,7 @@
 // Herwood Blues Service Worker
 // Provides offline support and enables PWA install on render.com and elsewhere.
 
-const CACHE_NAME = 'herwood-blues-v1';
+const CACHE_NAME = 'herwood-blues-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
