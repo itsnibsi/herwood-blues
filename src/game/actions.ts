@@ -27,8 +27,21 @@ import {
   policeActive,
   buffActive,
   actionsLocked,
+  buyUpgradePure,
+  canBuyUpgrade,
+  prestigePure,
+  canPrestige,
+  recruitPure,
+  canRecruit,
+  travelPure,
+  completeTravel,
+  canTravel,
+  unlockAreaPure,
+  canUnlockArea,
+  upgLevel,
 } from './state';
 import { rollBottle } from './mechanics';
+import { UPGRADES, RECRUITS, AREAS } from './data';
 
 export interface ActionResult {
   newState: GameState;
@@ -323,4 +336,127 @@ export function performAction(
     default:
       return { newState: cloneState(state), logs: [], triggeredEvent: null, cooldownKey: null };
   }
+}
+
+// --------------------------- Shop / Crew / Meta actions (return new state + logs) ---------------------------
+
+export interface ShopActionResult {
+  newState: GameState;
+  logs: string[];
+  success: boolean;
+}
+
+export function performBuyUpgrade(state: GameState, id: string): ShopActionResult {
+  const logs: string[] = [];
+  if (!canBuyUpgrade(id, state)) {
+    return { newState: cloneState(state), logs: ['Ei varaa tai max taso.'], success: false };
+  }
+  const u = UPGRADES.find(x => x.id === id)!;
+  const oldLvl = upgLevel(state, id);  // note: need to import or qualify
+  const s = buyUpgradePure(state, id);
+
+  if (u.stat.startsWith('auto_')) {
+    logs.push(`Otit käyttöön: ${u.name}. Löydät päälle/pois-kytkimen toiminnon vierestä.`);
+  } else {
+    logs.push(`Ostit tason ${oldLvl + 1} varusteen: ${u.name}.`);
+  }
+  return { newState: s, logs, success: true };
+}
+
+export function performRecruit(state: GameState, id: string): ShopActionResult {
+  const logs: string[] = [];
+  const check = canRecruit(id, state);
+  if (!check.ok) {
+    return { newState: cloneState(state), logs: [check.reason || 'Ei voi palkata.'], success: false };
+  }
+  const r = RECRUITS.find(x => x.id === id)!;  // will import
+  const s = recruitPure(state, id);
+  logs.push(`${r.name} aloitti juoksupoikana.`);
+  return { newState: s, logs, success: true };
+}
+
+// Need to import more from data and state for the above. Will fix in compile.
+
+export function performTravel(state: GameState, key: string): { newState: GameState; logs: string[]; success: boolean } {
+  const logs: string[] = [];
+  if (!canTravel(state, key)) {
+    return { newState: cloneState(state), logs: [], success: false };
+  }
+  const s = travelPure(state, key);
+  // Note: area change is async in original (travel time). For engine, we set travelUntil.
+  // Caller can decide to advance time or complete immediately for sims.
+  logs.push(`Aloitit matkan kohti ${key}.`);
+  return { newState: s, logs, success: true };
+}
+
+export function performCompleteTravel(state: GameState, key: string): { newState: GameState; logs: string[]; success: boolean } {
+  if (!canTravel(state, key) && state.area !== key) {  // relaxed
+    const s = completeTravel(state, key);
+    return { newState: s, logs: [`Saavuit paikkaan ${key}.`], success: true };
+  }
+  const s = completeTravel(state, key);
+  return { newState: s, logs: [`Saavuit paikkaan ${key}.`], success: true };
+}
+
+export function performUnlockArea(state: GameState, key: string): ShopActionResult {
+  const logs: string[] = [];
+  if (!canUnlockArea(state, key)) {
+    return { newState: cloneState(state), logs: [], success: false };
+  }
+  const a = AREAS[key];
+  const s = unlockAreaPure(state, key);
+  logs.push(`Avasit uuden paikan: ${a.name} (${a.unlockCost.toFixed(2).replace('.', ',')} €).`);
+  return { newState: s, logs, success: true };
+}
+
+export function performPrestige(state: GameState): { newState: GameState; logs: string[]; success: boolean } {
+  const logs: string[] = [];
+  if (!canPrestige(state)) {
+    return { newState: cloneState(state), logs: [], success: false };
+  }
+  const s = prestigePure(state);
+  // The wake message is flavor; engine returns the state. Log the multiplier.
+  logs.push(`Uusi alku. Kerroin nyt ×${s.permMultiplier.toFixed(1)}.`);
+  return { newState: s, logs, success: true };
+}
+
+export function performResolveFullBottle(state: GameState, choice: 'drink' | 'keep'): ActionResult {
+  const result: ActionResult = {
+    newState: cloneState(state),
+    logs: [],
+    triggeredEvent: null,
+    cooldownKey: null,
+  };
+
+  if (choice === 'drink') {
+    result.newState.drunkenness = clamp(result.newState.drunkenness + 12, 0, 100);
+    result.newState.buffUntil = now() + 30000;
+    result.newState.maine = clamp(result.newState.maine - 1, 0, 100);
+    const cap = capacity(result.newState);
+    if (result.newState.pullot.count < cap) {
+      result.newState.pullot = {
+        count: result.newState.pullot.count + 1,
+        value: result.newState.pullot.value + 0.15,
+      };
+      addLogToResult(result, 'Joit täyden tölkin. Humala nousi ja tyhjä 0,33 l tölkki meni kassiin (+0,15 €).');
+    } else {
+      addLogToResult(result, 'Joit täyden tölkin. Humala nousi, mutta kassi oli täynnä.');
+    }
+  } else {
+    result.newState.beers += 1;
+    addLogToResult(result, 'Laitoit täyden 0,33 l tölkin talteen. Sen voi juoda myöhemmin ja palauttaa tyhjänä.');
+    const xpRes = applyXpGain(result.newState, 2);
+    result.newState = xpRes.state;
+    result.logs.push(...xpRes.logs);
+    result.xpGained = 2;
+  }
+  return result;
+}
+
+// Auto toggle (simple)
+export function performToggleAuto(state: GameState, key: 'dig' | 'beg' | 'bum' | 'return', on: boolean): GameState {
+  if (!state.autoOwned[key]) return state;
+  const s = cloneState(state);
+  s.autoOn = { ...s.autoOn, [key]: on };
+  return s;
 }

@@ -3,7 +3,22 @@ import "./styles/main.css";
 // During the incremental migration the legacy game still lives in root index.html.
 // We import game modules here so they participate in the TypeScript/Vite build
 // and we can gradually move logic into them.
-import { AREAS, UPGRADES, DEFAULT_STATE, capacity, loadGame, rollBottle, runSmokeChecks, performDig, performAction, tickPassiveIncome, tickAmbientEvents, runTick, applyAction } from './game';
+import {
+  DEFAULT_STATE,
+  AREAS,
+  UPGRADES,
+  capacity,
+  loadGame,
+  rollBottle,
+  runSmokeChecks,
+  performDig,
+  performAction,
+  tickPassiveIncome,
+  tickAmbientEvents,
+  runTick,
+  applyAction,
+  processCommand,
+} from './game';
 import { buildReceiptView, buildCartView } from './ui';
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -58,6 +73,18 @@ if (typeof window !== 'undefined') {
   (window as any).__HERWOOD_ENGINE_TEST = {
     afterActionAndTicksMoney: fast.newState.money,
     logsGenerated: tickRes.logs.length,
+  };
+
+  // Exercise new command processor
+  let cmdState = DEFAULT_STATE;
+  const digCmd = processCommand(cmdState, { type: 'dig' });
+  cmdState = digCmd.newState;
+  const buyAttempt = processCommand(cmdState, { type: 'buyUpgrade', id: 'karry' });
+  const prestigeAttempt = processCommand(cmdState, { type: 'prestige' });
+  (window as any).__HERWOOD_COMMAND_TEST = {
+    digSuccess: digCmd.logs.length > 0 || cmdState.pullot.count > 0,
+    buySuccess: buyAttempt.success,
+    prestigeReady: prestigeAttempt.success,
   };
 
   // Exercise UI view models (pure)

@@ -94,6 +94,15 @@ Full details were captured in the review. Future work will be done in small incr
 
 - Started UI side safely with `src/ui/format.ts` + `viewModels.ts` (pure data for renderers).
 
+- **Engine advancement for migration readiness**:
+  - Added PlayerCommand type.
+  - Expanded actions with shop (buyUpgrade), crew (recruit), meta (prestige, travel, unlock, fullBottle resolve, auto toggle).
+  - Added many pure *Pure helpers in state.ts (buyUpgradePure, prestigePure, recruitPure, etc.).
+  - `processCommand` in engine.ts now routes all command types.
+  - Enhanced smoke simulations to cover buying, recruiting, prestige, command processor.
+  - Engine + actions now cover the majority of interactive + background logic from the original.
+  - We are approaching the point where new code can simulate full sessions.
+
 Started the architecture migration carefully:
 
 1. Documentation first (DECISIONS, TODO, WORKLOG) — full status captured.

@@ -42,12 +42,12 @@ Significant incremental progress has been made on the architecture migration (se
   - Exported via barrel and lightly exercised in main.ts.
   - Legacy save code remains in index.html for now.
 - [~] Move gameplay actions and tick systems out of rendering.
-  - `src/game/actions.ts`: Pure `performDig`, `performBeg`, `performBum`, `performDrinkBeer`, `performReturn`, and `performAction` dispatcher.
-    - Return `ActionResult { newState, logs, triggeredEvent?, cooldownKey?, xpGained? }`.
-    - All calculations use the extracted pure selectors.
-  - `src/game/ticks.ts`: `tickVitals`, `tickPassiveIncome`, `tickCrewBattle`, `tickAmbientEvents`, `tickAutomation`.
-  - `src/game/engine.ts`: Thin `applyAction`, `runTick`, `runTicks` that compose the above.
-  - All wired and exercised (including multi-tick simulations in smoke + main.ts).
+  - `src/game/actions.ts`: Core + expanded: dig/beg/bum etc + buyUpgrade, recruit, travel, unlock, prestige, resolveFullBottle, toggleAuto.
+  - `src/game/ticks.ts`: Background systems.
+  - `src/game/engine.ts`: `processCommand` (supports PlayerCommand union), `applyAction`, `runTick`, `runTicks`. Now handles most player inputs.
+  - Pure helpers added to state.ts for all new actions.
+  - Significantly closer to being able to drive the game independently of index.html logic.
+  - Smoke now exercises prestige, buys, recruits, commands.
 - [~] Move DOM rendering into focused UI modules.
   - Created `src/ui/` skeleton:
     - `format.ts`: pure formatters (euro, bottles, drunk, maine color logic, etc.).

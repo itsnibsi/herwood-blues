@@ -7,7 +7,7 @@
  */
 
 import type { GameState, ActionKey } from './types';
-import { UPGRADES, getArea, ITEMS_POOL, AREA_ORDER } from './data';
+import { UPGRADES, getArea, ITEMS_POOL, AREA_ORDER, AREAS, RECRUITS } from './data';
 
 // --------------------------- Default State ---------------------------
 
@@ -211,4 +211,149 @@ export function spendCashPure(state: GameState, amount: number): GameState {
 export function getCooldownRemaining(state: GameState, key: ActionKey | 'ret'): number {
   const end = state.cooldownEnd[key as keyof typeof state.cooldownEnd] ?? 0;
   return Math.max(0, end - now());
+}
+
+// --------------------------- Upgrade / Shop pure helpers ---------------------------
+
+export function getUpgradeCost(id: string, state: GameState): number {
+  const u = upgDef(id);
+  if (!u) return Infinity;
+  const lvl = upgLevel(state, id);
+  if (lvl >= u.maxLvl) return Infinity;
+  return Math.round(u.base * Math.pow(u.growth, lvl) * 100) / 100;
+}
+
+export function canBuyUpgrade(id: string, state: GameState): boolean {
+  const cost = getUpgradeCost(id, state);
+  return totalCash(state) >= cost && isFinite(cost);
+}
+
+export function buyUpgradePure(state: GameState, id: string): GameState {
+  if (!canBuyUpgrade(id, state)) return state;
+  const cost = getUpgradeCost(id, state);
+  let s = spendCashPure(state, cost);
+  const lvl = upgLevel(s, id);
+  s.upgrades = { ...s.upgrades, [id]: lvl + 1 };
+
+  const u = upgDef(id);
+  if (u && u.stat.startsWith('auto_')) {
+    const key = u.stat.replace('auto_', '');
+    s.autoOwned = { ...s.autoOwned, [key]: true };
+  }
+  return s;
+}
+
+// --------------------------- Recruit pure helper ---------------------------
+
+export function canRecruit(id: string, state: GameState): { ok: boolean; reason?: string } {
+  const r = RECRUITS.find(x => x.id === id);  // need import
+  if (!r) return { ok: false, reason: 'unknown' };
+  if (state.crew.some(c => c.id === id)) return { ok: false, reason: 'already hired' };
+  if (r.requireCrew && state.crew.length < r.requireCrew) return { ok: false, reason: 'need more crew' };
+  if (r.requireAreaUnlocked && !isAreaUnlocked(state, r.requireAreaUnlocked)) return { ok: false, reason: 'area locked' };
+  if (state.tupakat < r.costTupakat) return { ok: false, reason: 'not enough tupakat' };
+  if (totalCash(state) < r.costCash) return { ok: false, reason: 'not enough money' };
+  if ((r.costBeers || 0) > state.beers) return { ok: false, reason: 'not enough beers' };
+  return { ok: true };
+}
+
+export function recruitPure(state: GameState, id: string): GameState {
+  const check = canRecruit(id, state);
+  if (!check.ok) return state;
+
+  const r = RECRUITS.find(x => x.id === id)!;
+  let s = cloneState(state);
+  s.tupakat -= r.costTupakat;
+  s.beers -= (r.costBeers || 0);
+  s = spendCashPure(s, r.costCash);
+  s.crew = [...s.crew, {
+    id: r.id,
+    name: r.name,
+    bottles: r.bottles,
+    coins: r.coins,
+    smokes: r.smokes,
+    beers: r.beers || 0
+  }];
+  return s;
+}
+
+// --------------------------- Prestige pure ---------------------------
+
+export function canPrestige(state: GameState): boolean {
+  const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
+  return newSince >= 20;
+}
+
+export function prestigePure(state: GameState): GameState {
+  if (!canPrestige(state)) return state;
+  const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
+  const gain = Math.max(0.1, Math.floor(newSince / 50) * 0.1);
+
+  const s = cloneState(state);
+  s.permMultiplier = Math.round((s.permMultiplier + gain) * 10) / 10;
+  s.lastPrestigeMoney = s.lifetimeMoney;
+  s.uusiAlkuCount += 1;
+
+  // Reset as per original
+  s.money = 0;
+  s.tupakat = 0;
+  s.beers = 0;
+  s.drunkenness = 0;
+  s.pullot = { count: 0, value: 0 };
+  s.crew = [];
+  s.upgrades = { karry: 0, kyltti: 0, pipo: 0, silma: 0, crewslot: 0 };
+  s.autoOwned = { dig: false, beg: false, bum: false, return: false };
+  s.autoOn = { dig: false, beg: false, bum: false, return: false };
+  s.helperMult = 1;
+  s.maine = Math.round((s.maine + 50) / 2);
+  s.cooldownEnd = { dig: 0, beg: 0, bum: 0, ret: 0, beer: 0 };
+  s.debuffUntil = 0;
+  s.duoHeatUntil = 0;
+  s.buffUntil = 0;
+
+  return s;
+}
+
+// --------------------------- Area / Travel ---------------------------
+
+export function canTravel(state: GameState, key: string): boolean {
+  if (key === state.area) return false;
+  if (state.travelUntil > now()) return false;
+  return isAreaUnlocked(state, key);
+}
+
+export function travelPure(state: GameState, key: string): GameState {
+  if (!canTravel(state, key)) return state;
+  const s = cloneState(state);
+  const dur = 2600;
+  s.travelUntil = now() + dur;
+  // Note: actual area change happens after "travel time" in UI.
+  // For engine simulation, we can either set pending or immediately for fast sim.
+  // For fidelity with old code, we'll provide a separate completeTravel.
+  return s;
+}
+
+export function completeTravel(state: GameState, key: string): GameState {
+  if (!isAreaUnlocked(state, key)) return state;
+  const s = cloneState(state);
+  s.area = key;
+  s.travelUntil = 0;
+  return s;
+}
+
+export function canUnlockArea(state: GameState, key: string): boolean {
+  if (!AREAS[key]) return false;
+  if (isAreaUnlocked(state, key)) return false;
+  const next = nextLockedArea(state);
+  if (key !== next) return false;
+  const cost = AREAS[key].unlockCost;
+  return totalCash(state) >= cost;
+}
+
+export function unlockAreaPure(state: GameState, key: string): GameState {
+  if (!canUnlockArea(state, key)) return state;
+  const cost = AREAS[key].unlockCost;
+  let s = spendCashPure(state, cost);
+  s.unlockedAreas = [...s.unlockedAreas, key];
+  return s;
 }

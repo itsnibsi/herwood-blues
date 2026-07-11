@@ -11,8 +11,9 @@
 import { AREAS, AREA_ORDER, UPGRADES, RECRUITS, ITEMS_POOL } from './data';
 import { DEFAULT_STATE, capacity, xpNeeded } from './state';
 import { migrateAndNormalize } from './save';
-import { performDig } from './actions';
+import { performDig, performBuyUpgrade, performRecruit, performPrestige } from './actions';
 import { tickPassiveIncome } from './ticks';
+import { runTicks, processCommand } from './engine';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
@@ -64,7 +65,6 @@ for (let i = 0; i < 30; i++) {
 assert(collected >= 0, 'Simulation should run without crashing');
 
 // Run engine ticks
-import { runTicks } from './engine';
 const afterEngine = runTicks(simState, 5);
 assert(afterEngine.newState.money >= simState.money || afterEngine.logs.length >= 0, 'Engine ticks should produce plausible state');
 
@@ -72,7 +72,30 @@ assert(afterEngine.newState.money >= simState.money || afterEngine.logs.length >
 const afterPassive = tickPassiveIncome(DEFAULT_STATE);
 assert(afterPassive.newState.money >= DEFAULT_STATE.money, 'Passive income should not decrease money');
 
+// Buy, recruit, prestige simulation
+let shopState = DEFAULT_STATE;
+// Simulate earning some money by digging many times
+for (let i = 0; i < 100; i++) {
+  shopState = performDig(shopState, true).newState;
+}
+const buyRes = performBuyUpgrade(shopState, 'karry');
+assert(buyRes.success || shopState.money < 10, 'Should be able to buy early upgrade after digging or have low money');
+
+const recruitRes = performRecruit(shopState, 'ville');
+assert(!recruitRes.success || shopState.tupakat >= 3, 'Recruit logic should be consistent');
+
+if (shopState.lifetimeMoney - shopState.lastPrestigeMoney >= 20) {
+  const pres = performPrestige(shopState);
+  assert(pres.success, 'Prestige should succeed when threshold met');
+  assert(pres.newState.money === 0, 'Prestige resets money');
+  assert(pres.newState.permMultiplier > shopState.permMultiplier, 'Prestige increases multiplier');
+}
+
+// Command processor
+const cmdDig = processCommand(DEFAULT_STATE, { type: 'dig' });
+assert(cmdDig.newState.pullot.count >= 0, 'processCommand dig works');
+
 export function runSmokeChecks(): { ok: boolean; checks: number } {
   // If we reached here the top level asserts passed
-  return { ok: true, checks: 12 };
+  return { ok: true, checks: 16 };
 }

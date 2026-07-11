@@ -10,3 +10,4 @@ export * from './actions';
 export * from './ticks';
 export * from './engine';
 export * from './smoke';
+export * from './state'; // ensure helpers available

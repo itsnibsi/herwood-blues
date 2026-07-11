@@ -157,3 +157,13 @@ export interface GameState extends Omit<SavedState, 'crew'> {
 
 // Cooldown action keys used by the game
 export type ActionKey = 'dig' | 'beg' | 'bum' | 'ret' | 'beer';
+
+export type PlayerCommand =
+  | { type: 'dig' | 'beg' | 'bum' | 'beer' | 'return' }
+  | { type: 'buyUpgrade'; id: string }
+  | { type: 'recruit'; id: string }
+  | { type: 'travel'; area: string }
+  | { type: 'unlockArea'; area: string }
+  | { type: 'prestige' }
+  | { type: 'resolveFullBottle'; choice: 'drink' | 'keep' }
+  | { type: 'toggleAuto'; key: 'dig' | 'beg' | 'bum' | 'return'; on: boolean };
