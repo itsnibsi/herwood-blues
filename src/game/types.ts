@@ -112,6 +112,7 @@ export interface SavedState {
   duoHeatUntil?: number;
   buffUntil?: number;
   travelUntil?: number;
+  travelTarget?: string;  // for pending travel completion
   lastBattleAt?: number;
   log?: LogEntry[];
   // old experimental names
@@ -151,6 +152,7 @@ export interface GameState extends Omit<SavedState, 'crew'> {
   duoHeatUntil: number;
   buffUntil: number;
   travelUntil: number;
+  travelTarget?: string;
   lastBattleAt: number;
   log: LogEntry[];
 }

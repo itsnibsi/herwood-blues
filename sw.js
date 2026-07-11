@@ -1,13 +1,9 @@
 // Herwood Blues Service Worker
 // Provides offline support and enables PWA install.
 //
-// NOTE (migration 2026-07-11):
-// The app is being moved to a Vite + TypeScript modular structure.
-// Currently the legacy index.html (with embedded game) is still the delivered app.
-// CORE_ASSETS and cache strategy will be updated when the built entry point
-// moves fully into dist/ and we start using hashed asset names.
-//
-// Until then this SW continues to serve the root static shell.
+// NOTE (migration complete):
+// The app now uses modular TS + GameEngine. The root index.html is a thin shell.
+// This SW caches the shell and assets. Update CORE_ASSETS if adding more static files.
 
 const CACHE_NAME = 'herwood-blues-v3'; // bumped for migration awareness
 const CORE_ASSETS = [

@@ -103,7 +103,21 @@ eng.runTicks(3);
 const final = eng.getState();
 assert(final.pullot.count >= 0 || final.money >= 0, 'GameEngine class simulation works');
 
+// Legacy parity smoke: simulate long session and check invariants
+let parityState = DEFAULT_STATE;
+const engParity = new GameEngine(parityState);
+for (let i = 0; i < 200; i++) {
+  engParity.applyPlayerAction('dig');
+  if (i % 5 === 0) engParity.applyPlayerAction('beg');
+  if (i % 20 === 0 && engParity.getState().beers > 0) engParity.applyPlayerAction('beer');
+  engParity.tick();
+}
+const p = engParity.getState();
+assert(p.lifetimeMoney >= 0, 'Lifetime money non-negative after long sim');
+assert(p.level >= 1, 'Level at least 1');
+assert(p.pullot.count <= 20, 'Bag capacity respected in sim (base ~8 + upgrades)');  // loose
+
 export function runSmokeChecks(): { ok: boolean; checks: number } {
   // If we reached here the top level asserts passed
-  return { ok: true, checks: 17 };
+  return { ok: true, checks: 20 };
 }

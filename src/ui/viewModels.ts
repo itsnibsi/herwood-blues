@@ -62,3 +62,22 @@ export function buildCartView(state: GameState): CartView {
 export function buildAreaView(state: GameState): AreaView {
   return getAreaDisplay(state);
 }
+
+export interface PrestigeView {
+  currentMult: number;
+  newSince: number;
+  canGo: boolean;
+  gain: number;
+}
+
+export function buildPrestigeView(state: GameState): PrestigeView {
+  const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
+  const canGo = newSince >= 20;
+  const gain = Math.max(0.1, Math.floor(newSince / 50) * 0.1);
+  return {
+    currentMult: state.permMultiplier,
+    newSince,
+    canGo,
+    gain
+  };
+}

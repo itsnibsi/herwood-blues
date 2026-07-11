@@ -8,6 +8,7 @@ import {
   GameEngine,
 } from './game';
 import { buildReceiptView, buildCartView, buildAreaView, formatEuro } from './ui';
+import { renderScene } from './ui/scenes';
 
 // Types for our elements
 let engine: GameEngine;
@@ -73,6 +74,12 @@ function renderArea() {
   if (els.areaHeading) els.areaHeading.textContent = areaView.name;
   if (els.areaDesc) els.areaDesc.textContent = areaView.desc;
 
+  // Scene + heat
+  if (els.sceneBox) {
+    const heatActive = (state.duoHeatUntil || 0) > Date.now() && state.area === 'duo';
+    renderScene(els.sceneBox, state.area, heatActive);
+  }
+
   // Area tabs
   if (els.areaTabs) {
     els.areaTabs.innerHTML = '';
@@ -88,17 +95,6 @@ function renderArea() {
           const res = engine.process({ type: 'travel', area: key });
           if (res.success) {
             renderAll();
-            // Simulate travel duration then complete (2600ms like original)
-            setTimeout(() => {
-              // Force complete by directly setting (engine internal for demo; real would expose complete)
-              const st = engine.getState();
-              if (st.travelUntil && Date.now() > st.travelUntil) {
-                st.area = key;
-                st.travelUntil = 0;
-                (engine as any).state = st; // internal access for prototype
-              }
-              renderAll();
-            }, 400); // shortened for dev feel
           }
         };
       } else {
@@ -178,9 +174,7 @@ function renderActions() {
       const res = engine.process({ type: cmdType as any });
       if (res.logs && res.logs.length) console.log('[Engine log]', res.logs.join(' | '));
       if (res.triggeredEvent === 'fullBottle') {
-        // Simple prompt for demo
-        const choice = confirm('Penkin alla täysi tölkki. Juo se? (OK=drink, Cancel=keep)') ? 'drink' : 'keep';
-        engine.resolveEvent(choice);
+        showFullBottleModal();
       }
       renderAll();
     };
@@ -236,7 +230,7 @@ function renderTabs() {
       (btn as HTMLButtonElement).onclick = () => {
         const id = (btn as HTMLElement).getAttribute('data-upg')!;
         const res = engine.process({ type: 'buyUpgrade', id });
-        if (res.logs.length) alert(res.logs[0]);
+        if (res.logs.length) console.log(res.logs[0]);
         renderAll();
       };
     });
@@ -247,7 +241,7 @@ function renderTabs() {
     els.tabContent.querySelectorAll('[data-recruit]').forEach(btn => {
       (btn as HTMLButtonElement).onclick = () => {
         const res = engine.process({ type: 'recruit', id: (btn as HTMLElement).getAttribute('data-recruit')! });
-        alert(res.logs[0] || 'Rekrytoitu');
+        console.log(res.logs[0] || 'Rekrytoitu');
         renderAll();
       };
     });
@@ -257,7 +251,7 @@ function renderTabs() {
     if (pBtn) pBtn.onclick = () => {
       const res = engine.process({ type: 'prestige' });
       if (res.success) renderAll();
-      else alert('Ei vielä tarpeeksi ansioita uuteen alkuun.');
+      else console.log('Ei vielä tarpeeksi ansioita uuteen alkuun.');
     };
   } else if (activeTab === 'loki') {
     const logs = (engine as any).getRecentLogs ? (engine as any).getRecentLogs(12) : [];
@@ -286,6 +280,55 @@ function setupTabs() {
       renderTabs();
     });
   });
+}
+
+function showFullBottleModal() {
+  const modal = document.getElementById("eventModal") as HTMLDivElement;
+  const title = document.getElementById("modalTitle") as HTMLElement;
+  const text = document.getElementById("modalText") as HTMLElement;
+  const actions = document.getElementById("modalActions") as HTMLElement;
+  const timerEl = document.getElementById("modalTimer") as HTMLElement;
+
+  title.textContent = "Penkin alla, kokonainen, avaamaton.";
+  text.textContent = "Löydät täyden tölkin roskiksen vierestä. Kukaan ei ole vielä ehtinyt siihen käsiksi. Mitä teet?";
+  actions.innerHTML = "";
+  timerEl.textContent = "";
+
+  const drinkBtn = document.createElement("button");
+  drinkBtn.className = "modal-btn-a";
+  drinkBtn.textContent = "Juo se";
+  drinkBtn.onclick = () => {
+    engine.resolveEvent('drink');
+    modal.classList.add("hidden");
+    renderAll();
+  };
+
+  const keepBtn = document.createElement("button");
+  keepBtn.className = "modal-btn-b";
+  keepBtn.textContent = "Ota mukaan";
+  keepBtn.onclick = () => {
+    engine.resolveEvent('keep');
+    modal.classList.add("hidden");
+    renderAll();
+  };
+
+  actions.appendChild(drinkBtn);
+  actions.appendChild(keepBtn);
+  modal.classList.remove("hidden");
+
+  let secs = 12;
+  timerEl.textContent = "Päätät itse " + secs + " sekunnissa...";
+  const interval = setInterval(() => {
+    secs -= 1;
+    if (secs <= 0) {
+      clearInterval(interval);
+      modal.classList.add("hidden");
+      engine.resolveEvent('keep');
+      renderAll();
+    } else {
+      timerEl.textContent = "Päätät itse " + secs + " sekunnissa...";
+    }
+  }, 1000);
 }
 
 async function init() {

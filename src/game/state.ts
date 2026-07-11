@@ -327,17 +327,17 @@ export function travelPure(state: GameState, key: string): GameState {
   const s = cloneState(state);
   const dur = 2600;
   s.travelUntil = now() + dur;
-  // Note: actual area change happens after "travel time" in UI.
-  // For engine simulation, we can either set pending or immediately for fast sim.
-  // For fidelity with old code, we'll provide a separate completeTravel.
+  s.travelTarget = key;
   return s;
 }
 
-export function completeTravel(state: GameState, key: string): GameState {
-  if (!isAreaUnlocked(state, key)) return state;
+export function completeTravel(state: GameState, key?: string): GameState {
+  const target = key || state.travelTarget;
+  if (!target || !isAreaUnlocked(state, target)) return state;
   const s = cloneState(state);
-  s.area = key;
+  s.area = target;
   s.travelUntil = 0;
+  s.travelTarget = undefined;
   return s;
 }
 

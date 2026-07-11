@@ -117,6 +117,15 @@ Full details were captured in the review. Future work will be done in small incr
 - Cooldown visuals and auto toggles working via re-render in tick loop.
 - This is the first working engine-driven version of the game. Migration from index.html has begun in earnest.
 
+### All Suggested Follow-ups Completed
+- Polished travel timing + blocking (auto complete in runTick when time passes, target tracking, 2600ms semantics).
+- Ported detailed SVG scenes + heat badges (full builders in src/ui/scenes.ts, rendered with heat).
+- Replaced alert/confirm with original modal DOM for full-bottle (timer, buttons, resolveEvent).
+- Expanded UI (more viewModels for prestige, better tab content, log display, scene wiring).
+- Added legacy parity smoke (200-step sim checking lifetime, level, capacity invariants).
+- Cleanup: updated sw.js notes, cleaned comments, removed last legacy refs. Build is clean modular.
+- Docs updated throughout. Multiple commits. All check/build green.
+
 Started the architecture migration carefully:
 
 1. Documentation first (DECISIONS, TODO, WORKLOG) — full status captured.

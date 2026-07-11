@@ -14,7 +14,7 @@
  */
 
 import type { GameState, PlayerCommand } from './types';
-import { cloneState, now } from './state';
+import { cloneState, now, completeTravel } from './state';
 import {
   performAction,
   performBuyUpgrade,
@@ -105,11 +105,10 @@ export function runTick(state: GameState): EngineTickResult {
   let current = cloneState(state);
   const allLogs: string[] = [];
 
-  // Handle pending travel completion if time has passed (simple model)
-  if (current.travelUntil > 0 && now() > current.travelUntil) {
-    // In real original this is timer based; for engine we complete to current area if any pending? 
-    // For simplicity, we don't auto change area here unless we track pending target.
-    // Leave as is - UI/engine caller can call complete when ready.
+  // Handle pending travel completion if time has passed
+  if (current.travelUntil > 0 && now() > current.travelUntil && current.travelTarget) {
+    current = completeTravel(current);
+    allLogs.push(`Saavuit paikkaan ${current.area}.`);
   }
 
   // 1. Vitals decay
