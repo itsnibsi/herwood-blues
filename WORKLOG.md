@@ -105,7 +105,13 @@ Full details were captured in the review. Future work will be done in small incr
   - We are now at the point where the new engine can simulate full sessions for most gameplay.
   - **Ready to start migrating away from index.html**.
 
-Next phase can be: create a bridge or new entry that uses GameEngine.process + runTick while reusing as much of the existing DOM/render as possible, or begin porting render functions using the ui/ view models.
+### Next Steps Being Worked (2026-07-11+)
+- Documented incremental migration plan in DECISIONS.md and TODO.md.
+- Will convert index.html to thin shell.
+- Rewrite src/main.ts as engine-driven bootstrap.
+- Use GameEngine as single source of truth.
+- Port render incrementally using view models.
+- Frequent commits + doc updates. Keep build/check green. Legacy behavior preserved exactly.
 
 Started the architecture migration carefully:
 

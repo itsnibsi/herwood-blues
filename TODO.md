@@ -44,10 +44,27 @@ Significant incremental progress has been made on the architecture migration (se
 - [~] Move gameplay actions and tick systems out of rendering.
   - `src/game/actions.ts`: Core + expanded: dig/beg/bum etc + buyUpgrade, recruit, travel, unlock, prestige, resolveFullBottle, toggleAuto.
   - `src/game/ticks.ts`: Background systems.
-  - `src/game/engine.ts`: `processCommand` (supports PlayerCommand union), `applyAction`, `runTick`, `runTicks`. Now handles most player inputs.
+  - `src/game/engine.ts`: `processCommand` (supports PlayerCommand union), `applyAction`, `runTick`, `runTicks`, and `GameEngine` class (with load/save integration).
   - Pure helpers added to state.ts for all new actions.
   - Significantly closer to being able to drive the game independently of index.html logic.
   - Smoke now exercises prestige, buys, recruits, commands.
+  - **Ready for migration phase**: Engine can fully drive gameplay.
+
+## Migration to Engine-Driven App (starting now)
+
+- [ ] Convert `index.html` to thin shell (keep #app structure, CSS, remove giant inline <script> or comment it). Add `<script type="module" src="/src/main.ts">`.
+- [ ] Implement full bootstrap in `src/main.ts`:
+  - `const engine = new GameEngine(); await engine.loadSaved();`
+  - Basic render loop using `ui/viewModels` + manual DOM updates for receipt, cart, area, maine.
+  - Wire main actions by recreating or listening to action buttons and calling `engine.process({type: 'dig'})` etc.
+  - `setInterval(() => { engine.tick(); render(); }, 1000);`
+- [ ] Incrementally port more UI (tabs, area switching via engine, log list, prestige panel, crew/shop using engine commands).
+- [ ] Port event modal and full-bottle using engine signals.
+- [ ] Make sure all old behaviors (cooldown bars, auto toggles, travel badges, SVG scenes) are replicated via engine state.
+- [ ] Once parity achieved in dev, remove legacy script, update SW if needed.
+- [ ] Final: old index.html logic deleted; everything through modules + engine.
+
+## Gameplay Backlog (after migration complete)
   - Added GameEngine class as ready-to-use driver.
   - **Milestone reached**: Engine (with GameEngine class) can now simulate the large majority of the game, including prestige, shop, crew, events, time, save.
   - We are ready to start migrating away from index.html (e.g. new bootstrap that uses GameEngine for logic + old render, or incremental replacement of tick/render).
