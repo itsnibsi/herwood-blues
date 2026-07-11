@@ -58,3 +58,9 @@ Full details were captured in the review. Future work will be done in small incr
   - This sets up the shape we will use when we start porting actions and the main loop.
   - No runtime behavior change yet.
 
+- **Save / load / migration module**:
+  - `src/game/save.ts` extracted with full migration logic made canonical.
+  - Explicit `version` now in DEFAULT_STATE and enforced on load.
+  - Migration backup behavior preserved exactly.
+  - This will be the single place to maintain save compatibility going forward.
+

@@ -31,7 +31,15 @@ All items below are pending **except** the first (tooling exists but is not yet 
     - Calculation functions that take state as argument: capacity, digYieldMult, begYieldMult, cooldownMult, bigFindBonus, helperItemMult, itemsBonus, upg*, xpNeeded, charMult, isAreaUnlocked, nextLockedArea, status flags (duoHeatActive etc.), pure earn/spend, cooldown helpers.
   - Wired into barrel and main.ts example usage.
   - Legacy code in index.html still uses its internal copies.
-- [ ] Move save/load/migration to a dedicated module.
+- [~] Move save/load/migration to a dedicated module.
+  - Created `src/game/save.ts`:
+    - Storage wrappers (localStorage + window.storage compatibility)
+    - `loadGame()`, `saveGame(state, immediate?)`, `hardReset()`
+    - `migrateAndNormalize(raw)` — central migration with backup logic
+    - Uses new DEFAULT_STATE (version: 1) + our typed helpers
+    - All original migration rules preserved (money, crew stats, ranta→ibiza, kerays→pullot, area validation, etc.)
+  - Exported via barrel and lightly exercised in main.ts.
+  - Legacy save code remains in index.html for now.
 - [ ] Move gameplay actions and tick systems out of rendering.
 - [ ] Move DOM rendering into focused UI modules.
 - [ ] Keep PWA manifest and service worker working with built output.
