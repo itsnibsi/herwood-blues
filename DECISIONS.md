@@ -34,5 +34,5 @@
 - Phase 2-4 (done): Thin shell in index.html, full bootstrap in src/main.ts with GameEngine driving all state/logic. Polished UI/tabs (all 5 tabs functional with shop, crew, hahmo, log, prestige; scenes, modals, actions, travel, etc. ported and wired).
 - Phase 5 (done): Legacy script fully removed from source (in git history only). Updated comments/SW.
 - GameEngine is now the single source of truth. All mutations via process/tick. UI polished to match original experience.
-- Next: Gameplay updates per backlog. Desktop UI plan documented separately.
+- Next: See `NEXT-WEEK-PLAN.md` for structured gameplay features, desktop UI improvements, and other work. Desktop UI plan also documented in `DESKTOP-UI-PLAN.md`.
 
