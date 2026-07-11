@@ -71,7 +71,7 @@ export const AREAS: Record<string, Area> = {
   prisma: {
     key: "prisma", name: "Kalevan Prisma",
     desc: "Iso marketti, isot palautusautomaatit ja tasainen virta kärryjä. Hyvä rahapaikka, jos pokka pitää.",
-    keraysMod: 1.15, begMod: 1.0, copPerMin: 0.32, unlockCost: 22.00,
+    keraysMod: 1.15, begMod: 1.0, copPerMin: 0.32, unlockCost: 18.00,
     returnPoint: true, jamChance: 0.06,
     guardLines: [
       "Prisman vartija pyytää sinua irti palautusautomaatin suulta. Tuotot laskevat hetkeksi.",
@@ -81,13 +81,13 @@ export const AREAS: Record<string, Area> = {
   asema: {
     key: "asema", name: "Rautatieasema",
     desc: "Junat tuovat väkeä, väki tuo tölkkejä, ja jokaisella on kiire. Kerjääminen toimii täällä paremmin.",
-    keraysMod: 0.95, begMod: 1.55, copPerMin: 0.48, unlockCost: 32.00,
+    keraysMod: 0.95, begMod: 1.55, copPerMin: 0.48, unlockCost: 26.00,
     returnPoint: false
   },
   koskipuisto: {
     key: "koskipuisto", name: "Koskipuisto",
     desc: "Tammerkosken partaalla, vanhojen tehtaiden varjossa. Rauhallinen puisto, jossa apupojat löytävät hyvin pantteja.",
-    keraysMod: 1.12, begMod: 1.05, copPerMin: 0.25, unlockCost: 45.00,
+    keraysMod: 1.12, begMod: 1.05, copPerMin: 0.25, unlockCost: 38.00,
     returnPoint: false, contested: true
   },
   ratina: {

@@ -253,6 +253,14 @@ export function performDrinkBeer(state: GameState, silent = false): ActionResult
   result.newState.drunkenness = clamp(result.newState.drunkenness + 12, 0, 100);
   result.newState.buffUntil = Math.max(result.newState.buffUntil, now() + 25000);
 
+  // Meaningful tradeoff: buff but risk of attention (debuff)
+  if (Math.random() < 0.25) {
+    result.newState.debuffUntil = Math.max(result.newState.debuffUntil, now() + 12000);
+    if (!silent) {
+      addLogToResult(result, "Olit liian äänekäs juodessasi. Huomio kiinnittyi sinuun hetkeksi.");
+    }
+  }
+
   const cap = capacity(result.newState);
   if (result.newState.pullot.count < cap) {
     result.newState.pullot = {

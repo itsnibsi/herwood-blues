@@ -61,6 +61,7 @@ Significant incremental progress has been made on the architecture migration (se
   - Uses viewModels + engine.getState() for all updates. Core loop functional.
 - [x] Incrementally port more UI (tabs, area switching via engine, log list, prestige panel, crew/shop using engine commands).
   - Full polish: All 5 tabs complete and functional (kauppa costs/levels, porukka full crew+recruits+stats, hahmo level/XP/items, loki logs, alku full text+reset). Actions yields/cooldowns/travel-badge/sign/modals/scenes all polished.
+  - Travel UI improved: only *next* area shows as 🔓 "Avaa X (cost)", others 🔒 disabled with hint; travel badge prominent; during travel: actions show "MATKALLA", disabled, scene dims.
   - Legacy code fully removed from source.
   - DESKTOP-UI-PLAN.md created.
   - All suggested follow-ups completed. UI phase done. Ready for gameplay updates.
@@ -69,7 +70,18 @@ Significant incremental progress has been made on the architecture migration (se
 - [ ] Once parity achieved in dev, remove legacy script, update SW if needed.
 - [ ] Final: old index.html logic deleted; everything through modules + engine.
 
-## Gameplay Backlog (after migration complete)
+## Gameplay Backlog (in progress)
+- [x] Review area prices and pacing after the architecture migration.
+  - Reduced mid-tier unlock costs slightly (e.g. Prisma 18€, Asema 26€, Koskipuisto 38€) for smoother progression.
+- [x] Add more meaningful beer tradeoffs.
+  - Drinking now carries 25% risk of attracting attention (debuff).
+- [x] Add clearer early tutorial hints.
+  - Ambient ticks give occasional hints when level <=3.
+- [x] Make juoksupojat more flavorful without adding micromanagement.
+  - Rare crew flavor logs in ticks (stories, laughs etc.).
+- [x] Add more event variety with visible player choices.
+  - Added "stranger" (choice flavor logged), "copscare" events; full-bottle already choice via modal.
+- Next: more if needed, balance via smoke.
   - Added GameEngine class as ready-to-use driver.
   - **Milestone reached**: Engine (with GameEngine class) can now simulate the large majority of the game, including prestige, shop, crew, events, time, save.
   - We are ready to start migrating away from index.html (e.g. new bootstrap that uses GameEngine for logic + old render, or incremental replacement of tick/render).

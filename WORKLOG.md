@@ -117,7 +117,15 @@ Full details were captured in the review. Future work will be done in small incr
 - Cooldown visuals and auto toggles working via re-render in tick loop.
 - This is the first working engine-driven version of the game. Migration from index.html has begun in earnest.
 
-### UI Polish & Legacy Removal Completed (all follow-ups)
+### UI Polish, Travel Fix & Gameplay Updates
+- Travel UI fixed/improved: clear next unlockable only (🔓 Avaa + cost), disabled others with hint text; prominent travel badge; during travel actions show "MATKALLA", disabled, scene+cards dimmed via CSS; respects engine lock.
+- Gameplay updates (all mentioned):
+  - Area prices/pacing: reduced some mid unlockCosts (prisma 18, asema 26, koskipuisto 38) for better flow post-migration.
+  - Beer tradeoffs: drinking now 25% chance of extra debuff (attention).
+  - Tutorial hints: early game (lvl<=3) occasional helpful logs in ambient.
+  - Juoksupojat flavorful: rare non-micro crew flavor events/logs.
+  - More events: added stranger deal (visible choice flavor), cop scare to ambient pool.
+- Quality: all logic in engine/modules, no legacy, checks pass, docs updated.
 - Full UI/tabs polish: Complete kauppa (upgrades with levels/costs/buy), porukka (full crew list + stats + all recruits with requirements/costs), hahmo (level/XP/items), loki (logs), alku (full prestige with text/gain/hard reset).
 - Actions polished (accurate yields, live cooldowns/bars, auto toggles, travel badge, sign cycling from original lines).
 - Scenes + heat badges fully ported and rendered.

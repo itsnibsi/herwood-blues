@@ -78,7 +78,9 @@ function renderArea() {
   // Scene + heat
   if (els.sceneBox) {
     const heatActive = (state.duoHeatUntil || 0) > Date.now() && state.area === 'duo';
+    const isTraveling = (state.travelUntil || 0) > Date.now();
     renderScene(els.sceneBox, state.area, heatActive);
+    els.sceneBox.classList.toggle('traveling', isTraveling);
   }
 
   // Travel badge
@@ -95,25 +97,45 @@ function renderArea() {
   // Area tabs
   if (els.areaTabs) {
     els.areaTabs.innerHTML = '';
+    // Find the immediate next locked area for clarity
+    let nextToUnlock = null;
+    for (const k of AREA_ORDER) {
+      if (!state.unlockedAreas.includes(k)) {
+        nextToUnlock = k;
+        break;
+      }
+    }
     AREA_ORDER.forEach(key => {
       const a = AREAS[key];
       const unlocked = state.unlockedAreas.includes(key);
       const isCurrent = state.area === key;
       const btn = document.createElement('button');
-      btn.className = 'area-tab' + (isCurrent ? ' active' : '') + (unlocked ? '' : ' locked');
-      btn.innerHTML = unlocked ? a.name : '🔒 ' + a.name + ' (' + formatEuro(a.unlockCost) + ')';
+      const isNextUnlock = !unlocked && key === nextToUnlock;
+      btn.className = 'area-tab' + (isCurrent ? ' active' : '') + (unlocked ? '' : (isNextUnlock ? ' unlockable' : ' locked'));
       if (unlocked) {
+        const isTraveling = (state.travelUntil || 0) > Date.now();
+        btn.disabled = isTraveling && !isCurrent;
+        btn.innerHTML = a.name;
         btn.onclick = () => {
+          if (isTraveling) return;
           const res = engine.process({ type: 'travel', area: key });
           if (res.success) {
             renderAll();
           }
         };
-      } else {
+      } else if (isNextUnlock) {
+        btn.innerHTML = '🔓 Avaa ' + a.name + ' (' + formatEuro(a.unlockCost) + ')';
         btn.onclick = () => {
-          engine.process({ type: 'unlockArea', area: key });
+          const res = engine.process({ type: 'unlockArea', area: key });
+          if (res.logs && res.logs.length) {
+            console.log(res.logs[0]);
+          }
           renderAll();
         };
+      } else {
+        btn.innerHTML = '🔒 ' + a.name + ' (avaa edelliset ensin)';
+        // not clickable
+        btn.disabled = true;
       }
       els.areaTabs.appendChild(btn);
     });
@@ -160,9 +182,10 @@ function renderActions() {
     actions.push({ id: 'return', icon: '♻️', title: 'Palauta pullot', desc: 'Vie kassin pullot automaattiin.' });
   }
 
+  const travelLocked = (state.travelUntil || 0) > Date.now();
   actions.forEach(a => {
     const card = document.createElement('div');
-    card.className = 'action-card';
+    card.className = 'action-card' + (travelLocked ? ' traveling' : '');
 
     const btn = document.createElement('button');
     btn.className = 'action-tap';
@@ -173,7 +196,9 @@ function renderActions() {
 
     // Compute yields for display (simplified from original)
     let yieldText = 'TOIMI';
-    if (!cooling) {
+    if (travelLocked) {
+      yieldText = 'MATKALLA';
+    } else if (!cooling) {
       if (a.id === 'dig') yieldText = '~0.10–0.40 €';
       else if (a.id === 'beg') yieldText = '~0.05–0.30 €';
       else if (a.id === 'bum') yieldText = '~1–2 kpl';
@@ -189,8 +214,9 @@ function renderActions() {
       </div>
       <div class="action-yield">${cooling ? remaining + 's' : yieldText}</div>
     `;
-    btn.disabled = cooling;
+    btn.disabled = cooling || travelLocked;
     btn.onclick = () => {
+      if (travelLocked) return;
       const cmdType = a.id === 'return' ? 'return' : a.id as any;
       const res = engine.process({ type: cmdType as any });
       if (res.logs && res.logs.length) console.log('[Engine log]', res.logs.join(' | '));
@@ -205,9 +231,11 @@ function renderActions() {
     if (a.id !== 'beer' && a.id !== 'return' && (state.autoOwned as any)[a.id]) {
       const toggle = document.createElement('button');
       toggle.className = 'auto-toggle' + ((state.autoOn as any)[a.id] ? ' on' : '');
+      toggle.disabled = travelLocked;
       toggle.textContent = (state.autoOn as any)[a.id] ? 'AUTO\nPÄÄLLÄ' : 'AUTO\nPOIS';
       toggle.onclick = (e) => {
         e.stopImmediatePropagation();
+        if (travelLocked) return;
         const on = !(state.autoOn as any)[a.id];
         engine.process({ type: 'toggleAuto', key: a.id as any, on });
         renderAll();

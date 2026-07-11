@@ -114,6 +114,18 @@ export function tickCrewBattle(state: GameState): TickResult {
 export function tickAmbientEvents(state: GameState): TickResult {
   const result: TickResult = { newState: cloneState(state), logs: [] };
 
+  // Early tutorial hints for clarity
+  if (state.level <= 3 && Math.random() < 0.05) {
+    const hints = [
+      "Vinkki: Kerää pulloja ensin, sitten palauta automaateilla (Duo, Prisma jne).",
+      "Vinkki: Juoksupojat tuovat rahaa taustalla - rekrytoi tupakoilla.",
+      "Vinkki: Humala auttaa keruussa mutta haittaa kerjuuta korkeana.",
+      "Vinkki: Avaa uusia alueita kun sinulla on tarpeeksi rahaa seuraavaan."
+    ];
+    addLog(result.logs, pick(hints));
+    return result;
+  }
+
   // Note: In the modular future we will pass modalOpen and other UI state in.
   // For now we simulate the core random events.
 
@@ -138,12 +150,23 @@ export function tickAmbientEvents(state: GameState): TickResult {
     return result;
   }
 
+  // Crew flavor without micromanagement
+  if (state.crew.length > 0 && Math.random() < 0.03) {
+    const crewFlavor = [
+      `${pick(state.crew).name} kertoi hauskan tarinan eilispäivästä.`,
+      "Juoksupojat nauroivat yhdessä jollekin vitsille.",
+      "Porukka jakoi savukkeen keskenään tauolla."
+    ];
+    addLog(result.logs, pick(crewFlavor));
+  }
+
   // Rare ambient events
   if (Math.random() < 0.006) {
     const pool: string[] = ['tourist', 'kela', 'foundcash', 'nicebag'];
     if (state.crew.length > 0) pool.push('route');
     if (state.items.length < ITEMS_POOL.length) pool.push('loot');
     if (state.pullot.count > 0) pool.push('rivalsteal');
+    pool.push('stranger', 'copscare');
 
     const kind = pick(pool);
 
@@ -203,6 +226,19 @@ export function tickAmbientEvents(state: GameState): TickResult {
         };
         addLog(result.logs, `Joku toinen porukka kävi läpi pussisi. Menetit ${lossCount} kpl.`);
       }
+    } else if (kind === "stranger") {
+      // More event variety with visible "choice" flavor in log
+      if (Math.random() < 0.5) {
+        const amt = (0.3 + Math.random() * 0.7) * state.permMultiplier;
+        result.newState = earnMoneyPure(result.newState, amt);
+        addLog(result.logs, `Outo tyyppi tarjosi rahaa - otit sen: ${amt.toFixed(2).replace('.', ',')} €.`);
+      } else {
+        result.newState.maine = clamp(result.newState.maine - 2, 0, 100);
+        addLog(result.logs, "Kieltäydyit oudosta tarjouksesta. Maine laski hiukan.");
+      }
+    } else if (kind === "copscare") {
+      result.newState.debuffUntil = t + 15000;
+      addLog(result.logs, "Näit poliisin kaukaa ja piilouduit - tuotot heikkenivät hetkeksi.");
     }
   }
 
