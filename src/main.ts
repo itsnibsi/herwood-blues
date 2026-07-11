@@ -87,13 +87,18 @@ function renderArea() {
         btn.onclick = () => {
           const res = engine.process({ type: 'travel', area: key });
           if (res.success) {
-            // For now, immediately complete travel in simulation (real travel time can be added later)
-            setTimeout(() => {
-              engine.process({ type: 'travel', area: key });
-              engine['state'] = (engine as any).state || engine.getState();
-              renderAll();
-            }, 100);
             renderAll();
+            // Simulate travel duration then complete (2600ms like original)
+            setTimeout(() => {
+              // Force complete by directly setting (engine internal for demo; real would expose complete)
+              const st = engine.getState();
+              if (st.travelUntil && Date.now() > st.travelUntil) {
+                st.area = key;
+                st.travelUntil = 0;
+                (engine as any).state = st; // internal access for prototype
+              }
+              renderAll();
+            }, 400); // shortened for dev feel
           }
         };
       } else {
@@ -254,6 +259,11 @@ function renderTabs() {
       if (res.success) renderAll();
       else alert('Ei vielä tarpeeksi ansioita uuteen alkuun.');
     };
+  } else if (activeTab === 'loki') {
+    const logs = (engine as any).getRecentLogs ? (engine as any).getRecentLogs(12) : [];
+    els.tabContent.innerHTML = `<div class="panel-title">Tapahtumaloki</div><div class="log-list">` +
+      (logs.length ? logs.map((l: string) => `<div class="log-entry"><span class="log-time">•</span><span>${l}</span></div>`).join('') : '<div class="log-empty">Ei tapahtumia vielä.</div>') +
+      `</div>`;
   } else {
     els.tabContent.innerHTML = `<div class="panel-title">${activeTab.toUpperCase()}</div><div class="log-list"><div class="log-empty">Toteutus tulossa (moottori valmis).</div></div>`;
   }

@@ -112,8 +112,10 @@ Full details were captured in the review. Future work will be done in small incr
   - Tick loop, action wiring via process(), basic renders with viewModels.
   - Shop, crew, prestige, travel/unlock, full bottle handling all go through engine.
 - Build now produces small bundled app (~18k HTML + JS).
-- Core playable loop using the new modular engine. 
-- Next: refine UI parity (more tabs, scene, logs, cooldown visuals, etc.).
+- Core playable loop using the new modular engine (actions, ticks, prestige, shop, crew, area travel/unlock).
+- Additional UI: basic log in loki tab, improved area tabs with travel timing simulation.
+- Cooldown visuals and auto toggles working via re-render in tick loop.
+- This is the first working engine-driven version of the game. Migration from index.html has begun in earnest.
 
 Started the architecture migration carefully:
 
