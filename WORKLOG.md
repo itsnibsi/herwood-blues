@@ -125,6 +125,7 @@ Full details were captured in the review. Future work will be done in small incr
   - Tutorial hints: early game (lvl<=3) occasional helpful logs in ambient.
   - Juoksupojat flavorful: rare non-micro crew flavor events/logs.
   - More events: added stranger deal (visible choice flavor), cop scare to ambient pool.
+  - Further beer: risk scales with drunk + crew share boost.
 - Quality: all logic in engine/modules, no legacy, checks pass, docs updated.
 - Full UI/tabs polish: Complete kauppa (upgrades with levels/costs/buy), porukka (full crew list + stats + all recruits with requirements/costs), hahmo (level/XP/items), loki (logs), alku (full prestige with text/gain/hard reset).
 

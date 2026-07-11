@@ -75,7 +75,9 @@ Significant incremental progress has been made on the architecture migration (se
   - Adjusted: ibiza keraysMod +0.05, asema unlock 24€, koskipuisto 35€, ratina 55€ for better flow.
   - Enhanced area tabs: "⭐ RECOMMENDED" visual on the next unlockable area.
 - [x] Add more meaningful beer tradeoffs.
-  - Drinking now carries 25% risk of attracting attention (debuff).
+  - Risk now scales with current drunk level (higher drunk = higher debuff + maine loss chance).
+  - Added crew share flavor interaction (small helperMult boost).
+  - (Chug vs Sip choice modal planned as stretch.)
 - [x] Add clearer early tutorial hints.
   - Ambient ticks give occasional hints when level <=3.
 - [x] Make juoksupojat more flavorful without adding micromanagement.

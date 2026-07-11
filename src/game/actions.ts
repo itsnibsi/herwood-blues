@@ -253,11 +253,13 @@ export function performDrinkBeer(state: GameState, silent = false): ActionResult
   result.newState.drunkenness = clamp(result.newState.drunkenness + 12, 0, 100);
   result.newState.buffUntil = Math.max(result.newState.buffUntil, now() + 25000);
 
-  // Meaningful tradeoff: buff but risk of attention (debuff)
-  if (Math.random() < 0.25) {
-    result.newState.debuffUntil = Math.max(result.newState.debuffUntil, now() + 12000);
+  // More meaningful tradeoff: downside scales with current drunk level
+  const drunkRisk = Math.min(0.5, result.newState.drunkenness / 150);
+  if (Math.random() < 0.2 + drunkRisk) {
+    result.newState.debuffUntil = Math.max(result.newState.debuffUntil, now() + 10000 + drunkRisk * 10000);
+    result.newState.maine = clamp(result.newState.maine - 1, 0, 100);
     if (!silent) {
-      addLogToResult(result, "Olit liian äänekäs juodessasi. Huomio kiinnittyi sinuun hetkeksi.");
+      addLogToResult(result, "Humala teki sinut huolimattomaksi. Huomio kiinnittyi ja maine laski.");
     }
   }
 
@@ -272,6 +274,14 @@ export function performDrinkBeer(state: GameState, silent = false): ActionResult
     }
   } else if (!silent) {
     addLogToResult(result, "Joit oluen. Humala nousi, mutta kassi oli täynnä ja tyhjä tölkki jäi matkalle.");
+  }
+
+  // Flavor tradeoff: share with crew if present for small team boost
+  if (result.newState.crew.length > 0 && Math.random() < 0.4) {
+    result.newState.helperMult = Math.min(2.0, result.newState.helperMult + 0.05);
+    if (!silent) {
+      addLogToResult(result, "Jaoit oluen porukan kanssa — he työskentelivät paremmin hetkeksi.");
+    }
   }
 
   const xpRes = applyXpGain(result.newState, 0.5);
