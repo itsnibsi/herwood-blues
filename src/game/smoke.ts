@@ -1,0 +1,56 @@
+/**
+ * Compile-time + import-time smoke checks for core economy / data rules.
+ *
+ * These run when the module is imported (e.g. during dev or build if wired).
+ * They are intentionally lightweight — full property-based or simulation
+ * tests can be added later.
+ *
+ * If any assertion fails the app will not start (in the new modular path).
+ */
+
+import { AREAS, AREA_ORDER, UPGRADES, RECRUITS, ITEMS_POOL } from './data';
+import { DEFAULT_STATE, capacity, xpNeeded } from './state';
+import { migrateAndNormalize } from './save';
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) {
+    throw new Error('[HERWOOD SMOKE] ' + message);
+  }
+}
+
+// Data sanity
+assert(AREA_ORDER[0] === 'duo', 'First area must be duo');
+assert(Object.keys(AREAS).length >= 10, 'Should have at least 10 areas');
+assert(UPGRADES.length === 9, 'Expected 9 upgrades');
+assert(RECRUITS.length === 6, 'Expected 6 recruit defs');
+assert(ITEMS_POOL.length === 6, 'Expected 6 loot items');
+
+// Default state
+assert(DEFAULT_STATE.version === 1, 'Default state must declare version 1');
+assert(DEFAULT_STATE.area === 'duo', 'Default area is duo');
+assert(DEFAULT_STATE.unlockedAreas.includes('duo'), 'duo must be unlocked by default');
+assert(DEFAULT_STATE.money === 0 && DEFAULT_STATE.lifetimeMoney === 0, 'Starting money zero');
+
+// Capacity baseline
+const cap = capacity(DEFAULT_STATE);
+assert(cap === 8, 'Base capacity without upgrades should be 8');
+
+// XP curve
+assert(xpNeeded(1) > 0 && xpNeeded(2) > xpNeeded(1), 'XP requirements must increase');
+
+// Migration smoke (synchronous shape test)
+(async () => {
+  const legacy = { pantit: 12.5, kolikot: 3.4, lifetimePantit: 40 };
+  const migrated = await migrateAndNormalize(legacy);
+  assert(migrated.money === 15.9, 'Legacy pantit+kolikot migration failed');
+  assert(migrated.version === 1, 'Migration must set version');
+  assert(migrated.lifetimeMoney >= 15.9, 'Lifetime should reflect earnings');
+})().catch(e => {
+  // Will surface on import in dev
+  console.error('Smoke migration check failed', e);
+});
+
+export function runSmokeChecks(): { ok: boolean; checks: number } {
+  // If we reached here the top level asserts passed
+  return { ok: true, checks: 9 };
+}

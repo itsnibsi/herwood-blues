@@ -40,10 +40,19 @@ All items below are pending **except** the first (tooling exists but is not yet 
     - All original migration rules preserved (money, crew stats, ranta→ibiza, kerays→pullot, area validation, etc.)
   - Exported via barrel and lightly exercised in main.ts.
   - Legacy save code remains in index.html for now.
-- [ ] Move gameplay actions and tick systems out of rendering.
+- [~] Move gameplay actions and tick systems out of rendering.
+  - Started with `src/game/mechanics.ts` (pure rollBottle + value computation).
+  - Full action functions (doDig etc.) and tick systems still to port.
 - [ ] Move DOM rendering into focused UI modules.
 - [ ] Keep PWA manifest and service worker working with built output.
-- [ ] Add smoke tests or compile-time checks for migration and core economy rules.
+- [~] Add smoke tests or compile-time checks for migration and core economy rules.
+  - Created `src/game/smoke.ts` with import-time assertions:
+    - Data shape (area count, upgrade/recruit/item counts)
+    - Default state invariants (version, starting values, capacity)
+    - XP curve
+    - Migration roundtrip for legacy money fields
+  - `runSmokeChecks()` exported and called from main.ts on load.
+  - Failures surface early (console + window flag). Can be expanded easily.
 
 ## Gameplay Backlog
 

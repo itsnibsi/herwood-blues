@@ -64,3 +64,10 @@ Full details were captured in the review. Future work will be done in small incr
   - Migration backup behavior preserved exactly.
   - This will be the single place to maintain save compatibility going forward.
 
+- **Mechanics extraction + smoke checks**:
+  - `src/game/mechanics.ts`: pure `rollBottle` and `computeDigValueWithMult` + full-bottle applicator.
+  - `src/game/smoke.ts`: several hard assertions on data, state, and migration. These execute on module load.
+  - Both wired into the build via main.ts.
+  - Directly addresses "Add smoke tests or compile-time checks" item.
+  - Small step toward moving actions out of the giant render/tick soup.
+
