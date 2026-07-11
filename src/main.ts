@@ -137,7 +137,7 @@ function renderArea() {
           }
         };
       } else if (isNextUnlock) {
-        btn.innerHTML = '🔓 Avaa ' + a.name + ' (' + formatEuro(a.unlockCost) + ')';
+        btn.innerHTML = '⭐ RECOMMENDED<br>🔓 Avaa ' + a.name + ' (' + formatEuro(a.unlockCost) + ')';
         btn.onclick = () => {
           const res = engine.process({ type: 'unlockArea', area: key });
           if (res.logs && res.logs.length) {

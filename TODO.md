@@ -72,7 +72,8 @@ Significant incremental progress has been made on the architecture migration (se
 
 ## Gameplay Backlog (in progress)
 - [x] Review area prices and pacing after the architecture migration.
-  - Reduced mid-tier unlock costs slightly (e.g. Prisma 18€, Asema 26€, Koskipuisto 38€) for smoother progression.
+  - Adjusted: ibiza keraysMod +0.05, asema unlock 24€, koskipuisto 35€, ratina 55€ for better flow.
+  - Enhanced area tabs: "⭐ RECOMMENDED" visual on the next unlockable area.
 - [x] Add more meaningful beer tradeoffs.
   - Drinking now carries 25% risk of attracting attention (debuff).
 - [x] Add clearer early tutorial hints.
@@ -116,8 +117,9 @@ Significant incremental progress has been made on the architecture migration (se
 ## Notes for Work
 
 - Work **incrementally**: small, reversible changes.
-- At every step: keep legacy `index.html` working, keep `npm run check` + `npm run build` green.
-- Update this file, DECISIONS.md, and WORKLOG.md as progress is made.
+- At every step: keep `npm run check` + `npm run build` green.
+- Update this file, DECISIONS.md, WORKLOG.md, and `NEXT-WEEK-PLAN.md` as progress is made.
 - Git commit after each meaningful increment.
-- Do not change gameplay numbers, event logic, or timings until the port is complete.
+
+See `NEXT-WEEK-PLAN.md` for the prioritized feature plan for next week (gameplay + desktop UI + other items).
 

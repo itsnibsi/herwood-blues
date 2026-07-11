@@ -33,6 +33,8 @@ export const SIGN_LINES: string[] = [
 // --------------------------- Areas ---------------------------
 
 export const AREAS: Record<string, Area> = {
+  // Area prices/pacing reviewed and lightly adjusted for better flow (see NEXT-WEEK-PLAN.md)
+  // Changes: ibiza keraysMod +0.05, asema 24, koskipuisto 35, ratina 55. Early game still gated.
   duo: {
     key: "duo", name: "Hervannan Duo",
     desc: "Raitiovaunun päätepysäkki, K-Marketin ovi ja kolme kadonnutta koripallon nappulaa. Vilkas mutta hermostunut.",
@@ -65,7 +67,7 @@ export const AREAS: Record<string, Area> = {
   ibiza: {
     key: "ibiza", name: 'Ahvenisjärven Ranta ("Ibiza")',
     desc: "Hiekkakaista jota koko Hervanta kutsuu Ibizaksi heti kun aurinko näyttäytyy. Paljon väkeä, paljon tölkkejä.",
-    keraysMod: 1.0, begMod: 1.35, copPerMin: 0.34, unlockCost: 14.00,
+    keraysMod: 1.05, begMod: 1.35, copPerMin: 0.34, unlockCost: 14.00,
     returnPoint: false
   },
   prisma: {
@@ -81,19 +83,19 @@ export const AREAS: Record<string, Area> = {
   asema: {
     key: "asema", name: "Rautatieasema",
     desc: "Junat tuovat väkeä, väki tuo tölkkejä, ja jokaisella on kiire. Kerjääminen toimii täällä paremmin.",
-    keraysMod: 0.95, begMod: 1.55, copPerMin: 0.48, unlockCost: 26.00,
+    keraysMod: 0.95, begMod: 1.55, copPerMin: 0.48, unlockCost: 24.00,
     returnPoint: false
   },
   koskipuisto: {
     key: "koskipuisto", name: "Koskipuisto",
     desc: "Tammerkosken partaalla, vanhojen tehtaiden varjossa. Rauhallinen puisto, jossa apupojat löytävät hyvin pantteja.",
-    keraysMod: 1.12, begMod: 1.05, copPerMin: 0.25, unlockCost: 38.00,
+    keraysMod: 1.12, begMod: 1.05, copPerMin: 0.25, unlockCost: 35.00,
     returnPoint: false, contested: true
   },
   ratina: {
     key: "ratina", name: "Kauppakeskus Ratina",
     desc: "Kauppakeskus ja stadion joen varrella. Parhaat pullonpalautusautomaatit koko kaupungissa, mutta vartijoitakin riittää.",
-    keraysMod: 1.2, begMod: 1.12, copPerMin: 0.4, unlockCost: 60.00,
+    keraysMod: 1.2, begMod: 1.12, copPerMin: 0.4, unlockCost: 55.00,
     returnPoint: true, jamChance: 0.03,
     guardLines: [
       "Kauppakeskuksen vartija pyytää sinua siirtymään kauemmas pääovesta. Tuotot tippuvat hetkeksi.",

@@ -127,6 +127,19 @@ Full details were captured in the review. Future work will be done in small incr
   - More events: added stranger deal (visible choice flavor), cop scare to ambient pool.
 - Quality: all logic in engine/modules, no legacy, checks pass, docs updated.
 - Full UI/tabs polish: Complete kauppa (upgrades with levels/costs/buy), porukka (full crew list + stats + all recruits with requirements/costs), hahmo (level/XP/items), loki (logs), alku (full prestige with text/gain/hard reset).
+
+## 2026-07-12+: Starting NEXT-WEEK-PLAN.md
+
+### 1.1 Review & Balance Area Prices / Pacing
+- Audited unlock costs, mods, pressure.
+- Small balance tweaks for smoother early/mid progression (see TODO for details).
+- Added clear "⭐ RECOMMENDED" visual hint on next unlockable area tab (using nextToUnlock logic).
+- Added review comment in data.ts.
+Created comprehensive `NEXT-WEEK-PLAN.md` covering:
+- New gameplay features (area balance, beer tradeoffs, tutorials, juoksupojat flavor, event variety)
+- Desktop UI improvements (layout, keyboard, visuals — building directly on DESKTOP-UI-PLAN.md)
+- Other features (migration completion, PWA, QoL, stats, accessibility)
+Includes prioritized tasks, suggested schedule, risks, and success criteria. Ready for focused execution next week while maintaining our incremental, high-quality process.
 - Actions polished (accurate yields, live cooldowns/bars, auto toggles, travel badge, sign cycling from original lines).
 - Scenes + heat badges fully ported and rendered.
 - Modal DOM for full-bottle (original timer/buttons).
