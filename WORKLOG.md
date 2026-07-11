@@ -103,7 +103,9 @@ Full details were captured in the review. Future work will be done in small incr
   - Engine + actions now cover the majority of interactive + background logic from the original.
   - Added GameEngine class as stateful driver (load/process/tick, plus async loadSaved/save).
   - We are now at the point where the new engine can simulate full sessions for most gameplay.
-  - Ready to start migrating away from index.html (e.g. use engine for logic, keep old UI or bridge it).
+  - **Ready to start migrating away from index.html**.
+
+Next phase can be: create a bridge or new entry that uses GameEngine.process + runTick while reusing as much of the existing DOM/render as possible, or begin porting render functions using the ui/ view models.
 
 Started the architecture migration carefully:
 

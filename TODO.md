@@ -49,7 +49,8 @@ Significant incremental progress has been made on the architecture migration (se
   - Significantly closer to being able to drive the game independently of index.html logic.
   - Smoke now exercises prestige, buys, recruits, commands.
   - Added GameEngine class as ready-to-use driver.
-  - **Milestone reached**: Engine can now simulate the large majority of the game. We can begin migrating away from index.html logic (replace old do* and tick* calls gradually or via bridge).
+  - **Milestone reached**: Engine (with GameEngine class) can now simulate the large majority of the game, including prestige, shop, crew, events, time, save.
+  - We are ready to start migrating away from index.html (e.g. new bootstrap that uses GameEngine for logic + old render, or incremental replacement of tick/render).
 - [~] Move DOM rendering into focused UI modules.
   - Created `src/ui/` skeleton:
     - `format.ts`: pure formatters (euro, bottles, drunk, maine color logic, etc.).
