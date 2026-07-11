@@ -26,6 +26,7 @@ import {
   performToggleAuto,
 } from './actions';
 import { tickVitals, tickPassiveIncome, tickCrewBattle, tickAmbientEvents, tickAutomation } from './ticks';
+import { loadGame, saveGame } from './save';
 
 export interface EngineTickResult {
   newState: GameState;
@@ -206,5 +207,16 @@ export class GameEngine {
   // Convenience
   applyPlayerAction(action: PlayerAction) {
     return this.process({ type: action } as PlayerCommand);
+  }
+
+  // Save integration (async)
+  async save(immediate = false) {
+    await saveGame(this.state, immediate);
+  }
+
+  async loadSaved() {
+    const loaded = await loadGame();
+    this.load(loaded);
+    return loaded;
   }
 }
