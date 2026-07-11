@@ -1,116 +1,322 @@
 import "./styles/main.css";
 
-// During the incremental migration the legacy game still lives in root index.html.
-// We import game modules here so they participate in the TypeScript/Vite build
-// and we can gradually move logic into them.
 import {
-  DEFAULT_STATE,
   AREAS,
+  AREA_ORDER,
   UPGRADES,
-  capacity,
-  loadGame,
-  rollBottle,
-  runSmokeChecks,
-  performDig,
-  performAction,
-  tickPassiveIncome,
-  tickAmbientEvents,
-  runTick,
-  applyAction,
-  processCommand,
+  RECRUITS,
   GameEngine,
 } from './game';
-import { buildReceiptView, buildCartView } from './ui';
+import { buildReceiptView, buildCartView, buildAreaView, formatEuro } from './ui';
 
-const app = document.querySelector<HTMLDivElement>("#app");
+// Types for our elements
+let engine: GameEngine;
+let renderInterval: number | null = null;
 
-if (!app) {
-  throw new Error("Missing #app root");
+const els = {
+  loading: document.getElementById('loadingVeil') as HTMLDivElement,
+  app: document.getElementById('app') as HTMLDivElement,
+  areaHeading: document.getElementById('areaHeading') as HTMLElement,
+  areaDesc: document.getElementById('areaDesc') as HTMLElement,
+  areaTabs: document.getElementById('areaTabs') as HTMLDivElement,
+  sceneBox: document.getElementById('sceneBox') as HTMLDivElement,
+  cartStatus: document.getElementById('cartStatus') as HTMLDivElement,
+  signBubble: document.getElementById('signBubble') as HTMLDivElement,
+  actionsRow: document.getElementById('actionsRow') as HTMLDivElement,
+  tabsNav: document.getElementById('tabsNav') as HTMLElement,
+  tabContent: document.getElementById('tabContent') as HTMLElement,
+  // receipt
+  rMoney: document.getElementById('rMoney') as HTMLElement,
+  rBeers: document.getElementById('rBeers') as HTMLElement,
+  rTupakat: document.getElementById('rTupakat') as HTMLElement,
+  rDrunk: document.getElementById('rDrunk') as HTMLElement,
+  rLifetime: document.getElementById('rLifetime') as HTMLElement,
+  rMult: document.getElementById('rMult') as HTMLElement,
+  // maine
+  maineBarFill: document.querySelector('.maine-bar-fill') as HTMLDivElement,
+  maineNum: document.getElementById('maineNum') as HTMLElement,
+};
+
+function showApp() {
+  if (els.loading) els.loading.style.display = 'none';
+  if (els.app) els.app.style.display = 'flex';
 }
 
-// Temporary: show that modules are loaded (will be replaced by real UI bootstrap later)
-app.textContent = "Herwood Blues (modules loaded)";
+function hideApp() {
+  if (els.loading) els.loading.style.display = 'flex';
+  if (els.app) els.app.style.display = 'none';
+}
 
-// Example of using extracted data at runtime (harmless for now)
-if (typeof window !== 'undefined') {
-  (window as any).__HERWOOD_DATA = {
-    areas: Object.keys(AREAS).length,
-    upgrades: UPGRADES.length,
-    defaultCapacity: capacity(DEFAULT_STATE)
-  };
+function renderReceipt() {
+  const view = buildReceiptView(engine.getState());
+  if (els.rMoney) els.rMoney.textContent = view.money;
+  if (els.rBeers) els.rBeers.textContent = view.beers;
+  if (els.rTupakat) els.rTupakat.textContent = view.tupakat;
+  if (els.rDrunk) els.rDrunk.textContent = view.drunk;
+  if (els.rLifetime) els.rLifetime.textContent = view.lifetime;
+  if (els.rMult) els.rMult.textContent = view.multiplier;
+}
 
-  // Exercise save module (async, fire-and-forget for now)
-  loadGame().then(s => {
-    (window as any).__HERWOOD_LOADED_VERSION = s.version;
-  }).catch(() => {});
+function renderMaine() {
+  const state = engine.getState();
+  const pct = Math.round(state.maine);
+  if (els.maineBarFill) {
+    els.maineBarFill.style.width = pct + '%';
+    els.maineBarFill.style.backgroundColor = pct < 30 ? 'var(--vaara)' : (pct < 65 ? 'var(--amber)' : 'var(--ratikka)');
+  }
+  if (els.maineNum) els.maineNum.textContent = pct + ' / 100';
+}
 
-  // Exercise mechanics (example)
-  const exampleBottle = rollBottle(DEFAULT_STATE);
-  (window as any).__HERWOOD_EXAMPLE_BOTTLE = exampleBottle;
+function renderArea() {
+  const state = engine.getState();
+  const areaView = buildAreaView(state);
+  if (els.areaHeading) els.areaHeading.textContent = areaView.name;
+  if (els.areaDesc) els.areaDesc.textContent = areaView.desc;
 
-  // Exercise new actions API (pure - does not mutate original state)
-  const digResult = performDig(DEFAULT_STATE, true);
-  const begResult = performAction(DEFAULT_STATE, 'beg', true);
-  (window as any).__HERWOOD_ACTION_TEST = {
-    digBottles: digResult.newState.pullot.count,
-    begMoney: begResult.newState.money.toFixed(2),
-    logsFromDig: digResult.logs,
-  };
+  // Area tabs
+  if (els.areaTabs) {
+    els.areaTabs.innerHTML = '';
+    AREA_ORDER.forEach(key => {
+      const a = AREAS[key];
+      const unlocked = state.unlockedAreas.includes(key);
+      const isCurrent = state.area === key;
+      const btn = document.createElement('button');
+      btn.className = 'area-tab' + (isCurrent ? ' active' : '') + (unlocked ? '' : ' locked');
+      btn.innerHTML = unlocked ? a.name : '🔒 ' + a.name + ' (' + formatEuro(a.unlockCost) + ')';
+      if (unlocked) {
+        btn.onclick = () => {
+          const res = engine.process({ type: 'travel', area: key });
+          if (res.success) {
+            // For now, immediately complete travel in simulation (real travel time can be added later)
+            setTimeout(() => {
+              engine.process({ type: 'travel', area: key });
+              engine['state'] = (engine as any).state || engine.getState();
+              renderAll();
+            }, 100);
+            renderAll();
+          }
+        };
+      } else {
+        btn.onclick = () => {
+          engine.process({ type: 'unlockArea', area: key });
+          renderAll();
+        };
+      }
+      els.areaTabs.appendChild(btn);
+    });
+  }
+}
 
-  // Exercise tick systems (pure)
-  const afterPassive = tickPassiveIncome(DEFAULT_STATE);
-  const afterAmbient = tickAmbientEvents(DEFAULT_STATE);
-  (window as any).__HERWOOD_TICK_TEST = {
-    passiveIncome: afterPassive.newState.money,
-    ambientLogs: afterAmbient.logs.length,
-  };
+function renderCart() {
+  const state = engine.getState();
+  const view = buildCartView(state);
+  if (!els.cartStatus) return;
+  let html = `
+    <div><span class="cart-stat-label">Kassissa</span><b>${view.count} / ${view.capacity}</b></div>
+    <div><span class="cart-stat-label">Panttiarvo</span><b>${view.value}</b></div>
+    <div><span class="cart-stat-label">Automaatti</span><b>${view.hasReturnPoint ? 'kyllä' : 'ei'}</b></div>
+  `;
+  if (!view.hasReturnPoint) {
+    html += '<div class="cart-hint">Ei palautusautomaattia täällä. Automaatit löytyvät Duolta, Kalevan Prismasta, Ratinasta ja Keskustorilta.</div>';
+  }
+  els.cartStatus.innerHTML = html;
+}
 
-  // Exercise thin engine
-  let engState = DEFAULT_STATE;
-  engState = applyAction(engState, 'dig', true).newState;
-  const tickRes = runTick(engState);
-  engState = tickRes.newState;
-  const fast = runTick(engState); // another tick
-  (window as any).__HERWOOD_ENGINE_TEST = {
-    afterActionAndTicksMoney: fast.newState.money,
-    logsGenerated: tickRes.logs.length,
-  };
+function renderSign() {
+  // Simple cycling sign for now (static first line or random)
+  const signs = ["APUA, KOLIKKOA KIITOS", "EN KERJÄÄ, KERÄÄN PULLOJA", "TARKISTAN TÖLKIT ETTEI SINUN TARVITSE"];
+  if (els.signBubble) els.signBubble.textContent = signs[Math.floor(Date.now() / 9000) % signs.length];
+}
 
-  // Exercise new command processor
-  let cmdState = DEFAULT_STATE;
-  const digCmd = processCommand(cmdState, { type: 'dig' });
-  cmdState = digCmd.newState;
-  const buyAttempt = processCommand(cmdState, { type: 'buyUpgrade', id: 'karry' });
-  const prestigeAttempt = processCommand(cmdState, { type: 'prestige' });
-  (window as any).__HERWOOD_COMMAND_TEST = {
-    digSuccess: digCmd.logs.length > 0 || cmdState.pullot.count > 0,
-    buySuccess: buyAttempt.success,
-    prestigeReady: prestigeAttempt.success,
-  };
+function renderActions() {
+  const state = engine.getState();
+  if (!els.actionsRow) return;
+  els.actionsRow.innerHTML = '';
 
-  // Exercise GameEngine class
-  const engine = new GameEngine(DEFAULT_STATE);
-  engine.applyPlayerAction('dig');
-  engine.tick();
-  engine.process({ type: 'buyUpgrade', id: 'karry' });
-  (window as any).__HERWOOD_ENGINE_CLASS_TEST = {
-    stateBottles: engine.getState().pullot.count,
-    recentLogs: engine.getRecentLogs(3).length,
-  };
+  const actions = [
+    { id: 'dig', icon: '🍺', title: 'Kerää pulloja', desc: 'Etsi panttipulloja ja tölkkejä roskiksista ja maasta.' },
+    { id: 'beg', icon: '🤲', title: 'Kerjää rahaa', desc: 'Pyydä ohikulkijoilta pikkurahaa.' },
+    { id: 'bum', icon: '🚬', title: 'Pummaa tupakkaa', desc: 'Kysy tupakkaa vakiokasvoilta.' },
+  ];
 
-  // Exercise UI view models (pure)
-  const receipt = buildReceiptView(DEFAULT_STATE);
-  const cart = buildCartView(DEFAULT_STATE);
-  (window as any).__HERWOOD_UI_TEST = { receiptMoney: receipt.money, cartBottles: cart.count };
-
-  // Run smoke checks on module load (new modular path)
-  try {
-    const smoke = runSmokeChecks();
-    (window as any).__HERWOOD_SMOKE = smoke;
-  } catch (e) {
-    console.error('Herwood smoke checks failed:', e);
-    (window as any).__HERWOOD_SMOKE = { ok: false, error: String(e) };
+  if (state.beers > 0) {
+    actions.push({ id: 'beer', icon: '🍺', title: 'Juo olut', desc: 'Nosta humalaa, saat hetkeksi keruubuustin.' });
   }
 
+  const area = AREAS[state.area];
+  if (area.returnPoint && state.pullot.count > 0) {
+    actions.push({ id: 'return', icon: '♻️', title: 'Palauta pullot', desc: 'Vie kassin pullot automaattiin.' });
+  }
+
+  actions.forEach(a => {
+    const card = document.createElement('div');
+    card.className = 'action-card';
+
+    const btn = document.createElement('button');
+    btn.className = 'action-tap';
+    const nowTime = Date.now();
+    const cdEnd = (state.cooldownEnd as any)[a.id === 'return' ? 'ret' : a.id] || 0;
+    const cooling = cdEnd > nowTime;
+    const remaining = cooling ? Math.ceil((cdEnd - nowTime) / 1000) : 0;
+
+    btn.innerHTML = `
+      <div class="action-icon">${a.icon}</div>
+      <div class="action-main">
+        <div class="action-title">${a.title}</div>
+        <div class="action-desc">${a.desc}</div>
+      </div>
+      <div class="action-yield">${cooling ? remaining + 's' : 'TOIMI'}</div>
+    `;
+    btn.disabled = cooling;
+    btn.onclick = () => {
+      const cmdType = a.id === 'return' ? 'return' : a.id as any;
+      const res = engine.process({ type: cmdType as any });
+      if (res.logs && res.logs.length) console.log('[Engine log]', res.logs.join(' | '));
+      if (res.triggeredEvent === 'fullBottle') {
+        // Simple prompt for demo
+        const choice = confirm('Penkin alla täysi tölkki. Juo se? (OK=drink, Cancel=keep)') ? 'drink' : 'keep';
+        engine.resolveEvent(choice);
+      }
+      renderAll();
+    };
+    card.appendChild(btn);
+
+    // Auto toggle placeholder for autos owned
+    if (a.id !== 'beer' && a.id !== 'return' && (state.autoOwned as any)[a.id]) {
+      const toggle = document.createElement('button');
+      toggle.className = 'auto-toggle' + ((state.autoOn as any)[a.id] ? ' on' : '');
+      toggle.textContent = (state.autoOn as any)[a.id] ? 'AUTO\nPÄÄLLÄ' : 'AUTO\nPOIS';
+      toggle.onclick = (e) => {
+        e.stopImmediatePropagation();
+        const on = !(state.autoOn as any)[a.id];
+        engine.process({ type: 'toggleAuto', key: a.id as any, on });
+        renderAll();
+      };
+      card.appendChild(toggle);
+    }
+
+    // Cooldown bar
+    const bar = document.createElement('div');
+    bar.className = 'action-cd-bar';
+    if (cooling) {
+      const total = (state.cooldownTotal as any)[a.id === 'return' ? 'ret' : a.id] || 1000;
+      const frac = Math.max(0, 1 - (cdEnd - nowTime) / total);
+      bar.style.width = (frac * 100) + '%';
+    }
+    card.appendChild(bar);
+
+    els.actionsRow.appendChild(card);
+  });
 }
+
+function renderTabs() {
+  // Simple tab content for now - show basic status from engine
+  if (!els.tabContent) return;
+  const state = engine.getState();
+  const activeTab = (window as any).activeTab || 'kauppa';
+
+  // Highlight active
+  els.tabsNav?.querySelectorAll('.tab-btn').forEach((b: any) => {
+    b.classList.toggle('active', b.dataset.tab === activeTab);
+  });
+
+  if (activeTab === 'kauppa') {
+    els.tabContent.innerHTML = `<div class="panel-title">Varusteet (uusi moottori)</div>` +
+      UPGRADES.map(u => {
+        const lvl = state.upgrades[u.id] || 0;
+        return `<div class="card"><div class="card-row"><div><div class="card-title">${u.name} <span class="lvl-badge">Lv ${lvl}</span></div><div class="card-desc">${u.desc}</div></div><button class="buy-btn" data-upg="${u.id}">OSTA</button></div></div>`;
+      }).join('');
+    // Wire buy buttons
+    els.tabContent.querySelectorAll('[data-upg]').forEach(btn => {
+      (btn as HTMLButtonElement).onclick = () => {
+        const id = (btn as HTMLElement).getAttribute('data-upg')!;
+        const res = engine.process({ type: 'buyUpgrade', id });
+        if (res.logs.length) alert(res.logs[0]);
+        renderAll();
+      };
+    });
+  } else if (activeTab === 'porukka') {
+    els.tabContent.innerHTML = `<div class="crew-summary">Juoksupojat moottorissa. Teho: ×${state.helperMult.toFixed(2)}</div>` +
+      state.crew.map((c: any) => `<div class="card">${c.name} — pantti ${c.bottles}</div>`).join('') +
+      `<div class="panel-title">Rekry</div>` + RECRUITS.slice(0,3).map(r => `<div class="card"><button class="buy-btn" data-recruit="${r.id}">${r.name}</button></div>`).join('');
+    els.tabContent.querySelectorAll('[data-recruit]').forEach(btn => {
+      (btn as HTMLButtonElement).onclick = () => {
+        const res = engine.process({ type: 'recruit', id: (btn as HTMLElement).getAttribute('data-recruit')! });
+        alert(res.logs[0] || 'Rekrytoitu');
+        renderAll();
+      };
+    });
+  } else if (activeTab === 'alku') {
+    els.tabContent.innerHTML = `<div class="prestige-box"><div>Nykyinen kerroin: <span class="prestige-num">×${state.permMultiplier}</span></div><button class="prestige-btn" id="prestigeBtn">Uusi Alku</button></div>`;
+    const pBtn = document.getElementById('prestigeBtn');
+    if (pBtn) pBtn.onclick = () => {
+      const res = engine.process({ type: 'prestige' });
+      if (res.success) renderAll();
+      else alert('Ei vielä tarpeeksi ansioita uuteen alkuun.');
+    };
+  } else {
+    els.tabContent.innerHTML = `<div class="panel-title">${activeTab.toUpperCase()}</div><div class="log-list"><div class="log-empty">Toteutus tulossa (moottori valmis).</div></div>`;
+  }
+}
+
+function renderAll() {
+  renderReceipt();
+  renderMaine();
+  renderArea();
+  renderCart();
+  renderSign();
+  renderActions();
+  renderTabs();
+}
+
+function setupTabs() {
+  els.tabsNav?.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      (window as any).activeTab = (btn as HTMLElement).dataset.tab;
+      renderTabs();
+    });
+  });
+}
+
+async function init() {
+  hideApp();
+
+  engine = new GameEngine();
+  try {
+    await engine.loadSaved();
+  } catch (e) {
+    console.warn('No save, using default');
+  }
+
+  setupTabs();
+  (window as any).activeTab = 'kauppa';
+
+  // Initial render
+  renderAll();
+  showApp();
+
+  // Game tick loop - engine drives everything
+  if (renderInterval) clearInterval(renderInterval);
+  renderInterval = window.setInterval(() => {
+    engine.tick();
+    renderAll();
+    // Occasional auto-save
+    if (Math.random() < 0.1) engine.save();
+  }, 1000);
+
+  // SW (best effort)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  console.log('%c[Herwood Blues] Running on new GameEngine', 'color:#22957a');
+}
+
+// Start
+init().catch(err => {
+  console.error('Init failed', err);
+  // Fallback: show something
+  if (els.app) els.app.textContent = 'Virhe käynnistyksessä. Katso konsoli.';
+  showApp();
+});
 

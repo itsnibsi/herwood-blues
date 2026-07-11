@@ -107,11 +107,13 @@ Full details were captured in the review. Future work will be done in small incr
 
 ### Next Steps Being Worked (2026-07-11+)
 - Documented incremental migration plan in DECISIONS.md and TODO.md.
-- Will convert index.html to thin shell.
-- Rewrite src/main.ts as engine-driven bootstrap.
-- Use GameEngine as single source of truth.
-- Port render incrementally using view models.
-- Frequent commits + doc updates. Keep build/check green. Legacy behavior preserved exactly.
+- Converted index.html to thin DOM shell (legacy script removed, preserved in git).
+- Rewrote src/main.ts as full engine-driven bootstrap using GameEngine.
+  - Tick loop, action wiring via process(), basic renders with viewModels.
+  - Shop, crew, prestige, travel/unlock, full bottle handling all go through engine.
+- Build now produces small bundled app (~18k HTML + JS).
+- Core playable loop using the new modular engine. 
+- Next: refine UI parity (more tabs, scene, logs, cooldown visuals, etc.).
 
 Started the architecture migration carefully:
 

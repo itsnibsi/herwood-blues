@@ -52,12 +52,13 @@ Significant incremental progress has been made on the architecture migration (se
 
 ## Migration to Engine-Driven App (starting now)
 
-- [ ] Convert `index.html` to thin shell (keep #app structure, CSS, remove giant inline <script> or comment it). Add `<script type="module" src="/src/main.ts">`.
-- [ ] Implement full bootstrap in `src/main.ts`:
-  - `const engine = new GameEngine(); await engine.loadSaved();`
-  - Basic render loop using `ui/viewModels` + manual DOM updates for receipt, cart, area, maine.
-  - Wire main actions by recreating or listening to action buttons and calling `engine.process({type: 'dig'})` etc.
-  - `setInterval(() => { engine.tick(); render(); }, 1000);`
+- [x] Convert `index.html` to thin shell (keep #app structure, CSS, removed giant inline <script>). Added module script.
+  - File is now ~690 lines of structure + styles only.
+- [x] Implement full bootstrap in `src/main.ts`:
+  - `new GameEngine()`, loadSaved, tick loop with setInterval calling engine.tick() + renderAll().
+  - Renders receipt, maine, area tabs (travel/unlock via engine), cart, actions (with cooldowns, auto toggles), basic tab content (shop/recruit/prestige using processCommand).
+  - Handles fullBottle via simple confirm.
+  - Uses viewModels + engine.getState() for all updates. Core loop functional.
 - [ ] Incrementally port more UI (tabs, area switching via engine, log list, prestige panel, crew/shop using engine commands).
 - [ ] Port event modal and full-bottle using engine signals.
 - [ ] Make sure all old behaviors (cooldown bars, auto toggles, travel badges, SVG scenes) are replicated via engine state.
