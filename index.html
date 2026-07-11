@@ -1936,6 +1936,7 @@ setInterval(()=>{ signIdx = (signIdx+1)%SIGN_LINES.length; renderSign(); }, 9000
 
 const SAVE_KEY = "herwood-save";
 const LEGACY_SAVE_KEY = "save"; // an early build used this key; we still check it on load
+const MIGRATION_BACKUP_KEY = "herwood-save-before-money-v2";
 
 async function storageSet(key, value){
   if(typeof window.storage !== "undefined" && window.storage && typeof window.storage.set === "function"){
@@ -1979,6 +1980,10 @@ async function load(){
     if(!value) value = await storageGetValue(LEGACY_SAVE_KEY);
     if(value){
       const loaded = JSON.parse(value);
+      const needsMoneyMigration = typeof loaded.money !== "number" || !Array.isArray(loaded.unlockedAreas);
+      if(needsMoneyMigration && !(await storageGetValue(MIGRATION_BACKUP_KEY))){
+        await storageSet(MIGRATION_BACKUP_KEY, value);
+      }
       state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), loaded);
       state.money = typeof loaded.money === "number" ? loaded.money : ((loaded.pantit || 0) + (loaded.kolikot || 0));
       state.lifetimeMoney = typeof loaded.lifetimeMoney === "number" ? loaded.lifetimeMoney : Math.max(loaded.lifetimePantit || 0, state.money);
@@ -1999,6 +2004,7 @@ async function load(){
       });
       state.debuffUntil = 0; state.duoHeatUntil = 0; state.travelUntil = 0;
       state.cooldownEnd = {dig:0,beg:0,bum:0,ret:0,beer:0};
+      if(state.area === "ranta") state.area = "ibiza";
       if(!AREAS[state.area]) state.area = "duo";
       if(!isAreaUnlocked(state.area)) state.area = "duo";
     }
