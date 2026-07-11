@@ -97,13 +97,14 @@ Started the architecture migration carefully:
 1. Documentation first (DECISIONS, TODO, WORKLOG) — full status captured.
 2. Added `vite.config.ts`.
 3. Extracted data → types → state+selectors → save/migration → mechanics.
-4. Added import-time smoke checks (`smoke.ts`).
-5. Minor SW comment + version bump.
-6. All steps committed with messages. Every change keeps `npm run check && npm run build` green.
-7. Zero gameplay or save behavior changes.
-8. Legacy `index.html` remains fully intact and is still the delivered experience.
+4. Added actions.ts + ticks.ts (pure versions of doDig, doBeg, ambient events, etc.).
+5. Added thin engine.ts (runTick / applyAction).
+6. Enhanced smoke checks with actual simulations using the new modules.
+7. All steps committed with messages. Every change keeps `npm run check && npm run build` green.
+8. Zero gameplay or save behavior changes.
+9. Legacy `index.html` remains fully intact and is still the delivered experience.
 
-Next work should continue porting one action at a time or the tick systems into the new modules, then gradually replace the big render functions.
+Next work should continue porting rendering/UI pieces or start bridging the new engine to the existing DOM shell.
 
 All documents were kept up to date.
 
