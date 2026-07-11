@@ -8,15 +8,16 @@ Vite + TypeScript tooling has been scaffolded (package.json, tsconfig, minimal s
 
 See WORKLOG.md for the detailed status report and DECISIONS.md for migration rules.
 
-All items below are pending **except** the first (tooling exists but is not yet used for the game).
+Significant incremental progress has been made on the architecture migration (see individual items and WORKLOG.md for details). The legacy index.html remains the reference implementation.
 
 ## Architecture Migration
 
 - [~] Set up Vite + TypeScript build.
   - Tooling present and `npm run build` / `check` succeed.
   - Added `vite.config.ts` (minimal + comments) for future control.
-  - `src/` not yet driving the app.
-  - Next steps: begin extracting data into typed modules.
+  - Multiple modules extracted under `src/game/` and wired.
+  - `src/` is not yet the runtime driver (legacy index.html still is).
+  - Next: continue porting actions, ticks, and UI.
 - [~] Move static data to typed modules.
   - Created `src/game/types.ts` (Area, UpgradeDef, RecruitDef, ItemDef, GameState, etc.)
   - Created `src/game/data.ts` with exact copies of SIGN_LINES, AREAS, AREA_ORDER, UPGRADES, RECRUITS, ITEMS_POOL, RIVALS, COP_LINES, DEFAULT_GUARD_LINES + small helpers.

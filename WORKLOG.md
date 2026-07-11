@@ -76,3 +76,20 @@ Full details were captured in the review. Future work will be done in small incr
   - Observed that Vite asset handling for icons/manifest works for the current legacy build.
   - Full SW rewrite deferred until we change the served app shell / entry point.
 
+## Summary of Incremental Progress (this session)
+
+Started the architecture migration carefully:
+
+1. Documentation first (DECISIONS, TODO, WORKLOG) — full status captured.
+2. Added `vite.config.ts`.
+3. Extracted data → types → state+selectors → save/migration → mechanics.
+4. Added import-time smoke checks (`smoke.ts`).
+5. Minor SW comment + version bump.
+6. All steps committed with messages. Every change keeps `npm run check && npm run build` green.
+7. Zero gameplay or save behavior changes.
+8. Legacy `index.html` remains fully intact and is still the delivered experience.
+
+Next work should continue porting one action at a time or the tick systems into the new modules, then gradually replace the big render functions.
+
+All documents were kept up to date.
+
