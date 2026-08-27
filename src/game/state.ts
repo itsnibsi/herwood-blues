@@ -4,6 +4,17 @@
  * Extracted from the original monolithic code.
  * New code should prefer functions that take (state) as argument.
  * Legacy code (in index.html) continues to use its own copies for now.
+ *
+ * REBALANCE PASS (see CHANGES.md):
+ * - Prestige threshold raised from 20 to 300 lifetime earnings-since-last-
+ *   prestige, and the multiplier gain curve reworked to a sqrt curve so
+ *   longer runs are meaningfully more rewarding than spamming prestige.
+ * - XP curve steepened slightly (growth 1.35 -> 1.5, base 20 -> 25) and
+ *   per-level bonus softened slightly (0.01 -> 0.008) so leveling stays
+ *   relevant for longer instead of maxing out the multiplier early.
+ * - Default cooldowns lengthened slightly across the board so early-game
+ *   clicking isn't the single dominant strategy and automation upgrades
+ *   (now pricier, see data.ts) feel like a real payoff.
  */
 
 import type { GameState, ActionKey } from './types';
@@ -34,7 +45,8 @@ export const DEFAULT_STATE: GameState = {
   permMultiplier: 1,
   uusiAlkuCount: 0,
   cooldownEnd: { dig: 0, beg: 0, bum: 0, ret: 0, beer: 0 },
-  cooldownTotal: { dig: 2500, beg: 3000, bum: 4000, ret: 1200, beer: 1800 },
+  // REBALANCE: was { dig: 2500, beg: 3000, bum: 4000, ret: 1200, beer: 1800 }
+  cooldownTotal: { dig: 3200, beg: 3800, bum: 4800, ret: 1500, beer: 2200 },
   debuffUntil: 0,
   duoHeatUntil: 0,
   buffUntil: 0,
@@ -103,12 +115,17 @@ export function itemsBonus(state: GameState, kind: string): number {
   }, 0);
 }
 
+// REBALANCE: base 20 -> 25, growth 1.35 -> 1.5 (steeper curve, levels stay
+// meaningful for longer instead of flying past quickly).
 export function xpNeeded(lvl: number): number {
-  return Math.round(20 * Math.pow(1.35, lvl - 1));
+  return Math.round(25 * Math.pow(1.5, lvl - 1));
 }
 
+// REBALANCE: per-level multiplier softened slightly (0.01 -> 0.008) to
+// match the steeper XP curve — total power growth over a run stays
+// reasonable instead of compounding too fast alongside other bonuses.
 export function charMult(state: GameState): number {
-  return 1 + (state.level - 1) * 0.01;
+  return 1 + (state.level - 1) * 0.008;
 }
 
 export function capacity(state: GameState): number {
@@ -279,15 +296,24 @@ export function recruitPure(state: GameState, id: string): GameState {
 
 // --------------------------- Prestige pure ---------------------------
 
+// REBALANCE: threshold raised 20 -> 300. This is the single biggest lever
+// for "the game ends too fast" — at 20 the player could prestige within
+// a couple minutes of clicking, which reset everything before any of the
+// shop/crew/area systems had a chance to matter.
 export function canPrestige(state: GameState): boolean {
   const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
-  return newSince >= 20;
+  return newSince >= 300;
 }
 
 export function prestigePure(state: GameState): GameState {
   if (!canPrestige(state)) return state;
   const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
-  const gain = Math.max(0.1, Math.floor(newSince / 50) * 0.1);
+  // REBALANCE: sqrt curve instead of flat floor(x/50)*0.1. This rewards
+  // longer runs more than proportionally, so "prestige the instant it's
+  // available" is no longer the optimal strategy — letting money and
+  // crew income compound for longer produces a visibly bigger multiplier
+  // gain, without making early small prestiges worthless (floor is 0.1).
+  const gain = Math.max(0.1, Math.round(Math.sqrt(newSince / 300) * 10) / 10);
 
   const s = cloneState(state);
   s.permMultiplier = Math.round((s.permMultiplier + gain) * 10) / 10;
