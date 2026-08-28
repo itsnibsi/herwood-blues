@@ -1,10 +1,13 @@
 /**
  * Pure formatting and view helper functions.
  * These have no side effects and can be used by both legacy and new UI.
+ *
+ * FUN PASS additions: formatStreak, formatWeather, formatAchievementProgress.
  */
 
 import type { GameState } from '../game/types';
-import { euro as gameEuro, capacity, getCurrentArea } from '../game/state';
+import { euro as gameEuro, capacity, getCurrentArea, getCurrentWeather } from '../game/state';
+import { ACHIEVEMENTS } from '../game/data';
 
 export const formatEuro = gameEuro;
 
@@ -47,4 +50,30 @@ export function getAreaDisplay(state: GameState) {
 
 export function formatMultiplier(state: GameState): string {
   return `Uusi alku ×${state.permMultiplier.toFixed(1)}`;
+}
+
+// FUN PASS: streak display helper
+export function formatStreak(state: GameState): { current: number; best: number; label: string } {
+  const current = state.streak || 0;
+  const best = state.bestStreak || 0;
+  let label = '';
+  if (current === 0) label = 'Ei putkea';
+  else if (current < 5) label = `Putki: ${current}`;
+  else if (current < 10) label = `Putki: ${current} 🔥`;
+  else if (current < 25) label = `Putki: ${current} 🔥🔥`;
+  else label = `Putki: ${current} 🔥🔥🔥`;
+  return { current, best, label };
+}
+
+// FUN PASS: weather display helper
+export function formatWeather(state: GameState) {
+  const w = getCurrentWeather(state);
+  return { name: w.name, desc: w.desc, key: w.key };
+}
+
+// FUN PASS: achievement progress summary (for tab badge / header)
+export function formatAchievementProgress(state: GameState): string {
+  const unlocked = (state.achievements || []).length;
+  const total = ACHIEVEMENTS.length;
+  return `${unlocked} / ${total}`;
 }

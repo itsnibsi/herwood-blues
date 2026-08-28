@@ -4,13 +4,12 @@
  * This is the beginning of a composable game loop that can eventually
  * replace the giant monolithic tick() + render() in index.html.
  *
- * Current capabilities (very early):
- * - applyAction: run a player action and get the result
- * - runTick: run one second of background simulation
- * - runTicks: run N seconds
- *
  * The engine owns NO DOM and does not call save/render.
  * Consumers decide when to persist or update UI.
+ *
+ * FUN PASS: runTick now also runs tickWeather (rotates weather on its own
+ * timer) and tickCrewXp (crew leveling) as part of the standard second-
+ * by-second simulation.
  */
 
 import type { GameState, PlayerCommand } from './types';
@@ -25,7 +24,7 @@ import {
   performResolveFullBottle,
   performToggleAuto,
 } from './actions';
-import { tickVitals, tickPassiveIncome, tickCrewBattle, tickAmbientEvents, tickAutomation } from './ticks';
+import { tickVitals, tickPassiveIncome, tickCrewBattle, tickAmbientEvents, tickAutomation, tickWeather, tickCrewXp } from './ticks';
 import { loadGame, saveGame } from './save';
 
 export interface EngineTickResult {
@@ -99,7 +98,8 @@ export function processCommand(
 
 /**
  * Run one "second" of simulation.
- * Order roughly matches the original monolithic tick order.
+ * Order roughly matches the original monolithic tick order, with the
+ * FUN PASS weather/crew-xp systems slotted in.
  */
 export function runTick(state: GameState): EngineTickResult {
   let current = cloneState(state);
@@ -114,22 +114,32 @@ export function runTick(state: GameState): EngineTickResult {
   // 1. Vitals decay
   current = tickVitals(current);
 
-  // 2. Passive income from crew
+  // 2. Weather rotation (cheap check, only changes state occasionally)
+  const weather = tickWeather(current);
+  current = weather.newState;
+  allLogs.push(...weather.logs);
+
+  // 3. Passive income from crew
   const passive = tickPassiveIncome(current);
   current = passive.newState;
   allLogs.push(...passive.logs);
 
-  // 3. Crew battles (occasional)
+  // 4. Crew leveling
+  const crewXp = tickCrewXp(current);
+  current = crewXp.newState;
+  allLogs.push(...crewXp.logs);
+
+  // 5. Crew battles (occasional)
   const battle = tickCrewBattle(current);
   current = battle.newState;
   allLogs.push(...battle.logs);
 
-  // 4. Ambient random events
+  // 6. Ambient random events
   const ambient = tickAmbientEvents(current);
   current = ambient.newState;
   allLogs.push(...ambient.logs);
 
-  // 5. Automation (if toggled on)
+  // 7. Automation (if toggled on)
   const auto = tickAutomation(current);
   current = auto.newState;
   allLogs.push(...auto.logs);
@@ -158,8 +168,6 @@ export function runTicks(state: GameState, seconds: number): EngineTickResult {
 
 /**
  * Engine class - stateful wrapper around the simulation.
- * This is the piece that can eventually replace the global state + tick in the old code.
- * It keeps current state, can process commands, advance time, and integrate with save.
  */
 export class GameEngine {
   private state: GameState;

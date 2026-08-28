@@ -8,8 +8,11 @@
  * - Explicit version field (per DECISIONS.md)
  * - Pre-migration backup of raw save when needed
  *
- * The migration logic here is the canonical implementation.
- * Values and rules were taken directly from the original to preserve behavior.
+ * FUN PASS: migration now fills sensible defaults for all new fields
+ * (streak, bestStreak, achievements, weather, weatherUntil, totalDigs,
+ * totalRecruits) so existing saves load cleanly with no crashes and no
+ * retroactive achievement spam. Crew members from old saves get
+ * xp:0/level:1 filled in.
  */
 
 import type { GameState } from './types';
@@ -153,16 +156,26 @@ export async function migrateAndNormalize(raw: any): Promise<GameState> {
     merged.unlockedAreas.unshift("duo");
   }
 
-  // Crew migration (old fields: nokke, puhe, sisu)
+  // Crew migration (old fields: nokke, puhe, sisu). FUN PASS: also fills
+  // in xp/level defaults for crew members from saves that predate crew
+  // leveling.
   merged.crew = (raw.crew || []).map((c: any) => {
-    if (typeof c.bottles === 'number') return c;
+    if (typeof c.bottles === 'number') {
+      return {
+        ...c,
+        xp: typeof c.xp === 'number' ? c.xp : 0,
+        level: typeof c.level === 'number' ? c.level : 1,
+      };
+    }
     return {
       id: c.id,
       name: c.name,
       bottles: c.nokke || 1,
       coins: c.puhe || 1,
       smokes: Math.max(0, Math.round((c.sisu || 0) / 5)),
-      beers: 0
+      beers: 0,
+      xp: 0,
+      level: 1,
     };
   });
 
@@ -176,6 +189,18 @@ export async function migrateAndNormalize(raw: any): Promise<GameState> {
   if (merged.area === "ranta") merged.area = "ibiza";
   if (!AREAS[merged.area]) merged.area = "duo";
   if (!merged.unlockedAreas.includes(merged.area)) merged.area = "duo";
+
+  // FUN PASS: default new fields for saves that predate them. Deliberately
+  // NOT retroactively unlocking achievements here — a returning player's
+  // achievement list starts empty and they earn them going forward, which
+  // is simpler and avoids weird one-time reward floods on migration.
+  merged.streak = typeof raw.streak === 'number' ? raw.streak : 0;
+  merged.bestStreak = typeof raw.bestStreak === 'number' ? raw.bestStreak : 0;
+  merged.achievements = Array.isArray(raw.achievements) ? raw.achievements : [];
+  merged.weather = typeof raw.weather === 'string' ? raw.weather : 'clear';
+  merged.weatherUntil = typeof raw.weatherUntil === 'number' ? raw.weatherUntil : 0;
+  merged.totalDigs = typeof raw.totalDigs === 'number' ? raw.totalDigs : 0;
+  merged.totalRecruits = typeof raw.totalRecruits === 'number' ? raw.totalRecruits : merged.crew.length;
 
   // Ensure version
   merged.version = typeof raw.version === 'number' ? raw.version : 1;

@@ -10,13 +10,21 @@ import {
   digYieldMult,
   begYieldMult,
   getCurrentArea,
+  crewMemberMult,
 } from './game';
-import { buildReceiptView, buildCartView, buildAreaView, buildPrestigeView, formatEuro } from './ui';
+import {
+  buildReceiptView, buildCartView, buildAreaView, buildPrestigeView, formatEuro,
+  buildStreakView, buildWeatherView, buildAchievementsView, buildOwnedItemsView,
+} from './ui';
 import { renderScene } from './ui/scenes';
 
 // Types for our elements
 let engine: GameEngine;
 let renderInterval: number | null = null;
+// FUN PASS: track achievement/streak-milestone toasts so we can flash a
+// small celebratory banner without re-triggering on every render.
+let lastSeenAchievementCount = 0;
+let toastTimer: number | null = null;
 
 const els = {
   loading: document.getElementById('loadingVeil') as HTMLDivElement,
@@ -70,6 +78,72 @@ function renderMaine() {
     els.maineBarFill.style.backgroundColor = pct < 30 ? 'var(--vaara)' : (pct < 65 ? 'var(--amber)' : 'var(--ratikka)');
   }
   if (els.maineNum) els.maineNum.textContent = pct + ' / 100';
+}
+
+// FUN PASS: streak + weather status strip, rendered just above the action
+// row so the player always sees what's currently affecting their yields.
+function renderStatusStrip() {
+  const state = engine.getState();
+  let strip = document.getElementById('statusStrip') as HTMLDivElement | null;
+  if (!strip && els.actionsRow && els.actionsRow.parentElement) {
+    strip = document.createElement('div');
+    strip.id = 'statusStrip';
+    strip.className = 'status-strip';
+    els.actionsRow.parentElement.insertBefore(strip, els.actionsRow);
+  }
+  if (!strip) return;
+
+  const streakView = buildStreakView(state);
+  const weatherView = buildWeatherView(state);
+
+  const streakClass = streakView.current >= 10 ? 'status-chip streak hot' : 'status-chip streak';
+  strip.innerHTML = `
+    <div class="${streakClass}" title="Peräkkäiset onnistuneet keräykset. Katkeaa jos jäät kiinni.">
+      <span class="status-chip-icon">🔥</span>
+      <span>${streakView.label}${streakView.current > 0 ? ` (+${streakView.bonusPercent}%)` : ''}</span>
+    </div>
+    <div class="status-chip weather" title="${weatherView.desc}">
+      <span class="status-chip-icon">🌤️</span>
+      <span>${weatherView.name}</span>
+    </div>
+    <div class="status-chip best" title="Paras putkesi tähän mennessä">
+      <span class="status-chip-icon">🏅</span>
+      <span>Paras putki: ${streakView.best}</span>
+    </div>
+  `;
+}
+
+// FUN PASS: lightweight toast for achievement unlocks, separate from the
+// scrolling log so a milestone doesn't get lost in the noise.
+function showAchievementToast(names: string[]) {
+  if (names.length === 0) return;
+  let toast = document.getElementById('achievementToast') as HTMLDivElement | null;
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'achievementToast';
+    toast.className = 'achievement-toast';
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = names.map(n => `<div class="achievement-toast-line">🏆 <b>${n}</b></div>`).join('');
+  toast.classList.add('show');
+  if (toastTimer) window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toast?.classList.remove('show');
+  }, 3600);
+}
+
+function checkForNewAchievementToast() {
+  const state = engine.getState();
+  const count = (state.achievements || []).length;
+  if (count > lastSeenAchievementCount) {
+    // We don't have the exact new ids here without re-deriving, so just
+    // pull the last N from the achievements list order (append-only).
+    const newOnes = state.achievements.slice(lastSeenAchievementCount);
+    const view = buildAchievementsView(state);
+    const names = newOnes.map(id => view.items.find(i => i.id === id)?.name || id);
+    showAchievementToast(names);
+  }
+  lastSeenAchievementCount = count;
 }
 
 function renderArea() {
@@ -251,6 +325,12 @@ function renderActions() {
       if (res.triggeredEvent === 'fullBottle') {
         showFullBottleModal();
       }
+      // FUN PASS: brief flash animation on the button that was tapped, for
+      // extra tactile feedback beyond the number changing.
+      if (a.id === 'dig' || a.id === 'beg') {
+        card.classList.add('flash');
+        window.setTimeout(() => card.classList.remove('flash'), 260);
+      }
       renderAll();
     };
     card.appendChild(btn);
@@ -295,6 +375,13 @@ function renderTabs() {
   els.tabsNav?.querySelectorAll('.tab-btn').forEach((b: any) => {
     b.classList.toggle('active', b.dataset.tab === activeTab);
   });
+  // FUN PASS: keep the achievements tab badge (unlocked/total) fresh even
+  // when that tab isn't currently open.
+  const achBadge = document.getElementById('achTabBadge');
+  if (achBadge) {
+    const view = buildAchievementsView(state);
+    achBadge.textContent = `${view.unlockedCount}/${view.totalCount}`;
+  }
 
   if (activeTab === 'kauppa') {
     els.tabContent.innerHTML = `<div class="panel-title">Varusteet</div>` +
@@ -318,18 +405,22 @@ function renderTabs() {
       };
     });
   } else if (activeTab === 'porukka') {
-    const bottlePower = state.crew.reduce((s: number, c: any) => s + c.bottles, 0);
-    const coinPower = state.crew.reduce((s: number, c: any) => s + c.coins, 0);
+    const bottlePower = state.crew.reduce((s: number, c: any) => s + c.bottles * crewMemberMult(c), 0);
+    const coinPower = state.crew.reduce((s: number, c: any) => s + c.coins * crewMemberMult(c), 0);
     const smokePower = state.crew.reduce((s: number, c: any) => s + c.smokes, 0);
     const beerPower = state.crew.reduce((s: number, c: any) => s + (c.beers || 0), 0);
-    let html = `<div class="crew-summary">Juoksupojat ovat aina töissä heti palkkauksen jälkeen. ${state.crew.length > 0 ? 'He tuovat taustalla rahaa, tupakkaa ja joskus oluita.' : 'Ei vielä ketään hommissa.'}<br>Reitin luotettavuus: <b>×${state.helperMult.toFixed(2)}</b> &middot; tehot: pantti <b>${bottlePower}</b>, raha <b>${coinPower}</b>, tupakka <b>${smokePower}</b>, olut <b>${beerPower}</b></div>`;
+    let html = `<div class="crew-summary">Juoksupojat ovat aina töissä heti palkkauksen jälkeen. ${state.crew.length > 0 ? 'He tuovat taustalla rahaa, tupakkaa ja joskus oluita. He myös oppivat hommat paremmin ajan myötä.' : 'Ei vielä ketään hommissa.'}<br>Reitin luotettavuus: <b>×${state.helperMult.toFixed(2)}</b> &middot; tehot: pantti <b>${bottlePower.toFixed(1)}</b>, raha <b>${coinPower.toFixed(1)}</b>, tupakka <b>${smokePower}</b>, olut <b>${beerPower}</b></div>`;
 
     html += '<div class="panel-title">Juoksupojat</div>';
     if (state.crew.length === 0) {
       html += '<div class="log-empty">Ei vielä ketään. Rekrytoi alta tupakoilla.</div>';
     } else {
       state.crew.forEach((c: any) => {
-        html += `<div class="card"><div class="card-row"><div><div class="card-title">${c.name}</div><div class="crew-stats"><span>PANTTI <b>${c.bottles}</b></span><span>RAHA <b>${c.coins}</b></span><span>TUPAKKA <b>${c.smokes}</b></span><span>OLUT <b>${c.beers||0}</b></span></div></div><div class="card-stats">töissä</div></div></div>`;
+        const lvl = c.level || 1;
+        const xp = c.xp || 0;
+        const needed = 40 * lvl;
+        const pct = Math.min(100, (xp / needed) * 100);
+        html += `<div class="card"><div class="card-row"><div><div class="card-title">${c.name}<span class="lvl-badge">Lv ${lvl}</span></div><div class="crew-stats"><span>PANTTI <b>${c.bottles}</b></span><span>RAHA <b>${c.coins}</b></span><span>TUPAKKA <b>${c.smokes}</b></span><span>OLUT <b>${c.beers||0}</b></span></div><div class="crew-xp-bar"><div class="crew-xp-fill" style="width:${pct}%"></div></div></div><div class="card-stats">töissä</div></div></div>`;
       });
     }
 
@@ -363,9 +454,9 @@ function renderTabs() {
       <div class="prestige-box">
         <div>Nykyinen kerroin: <span class="prestige-num">×${pView.currentMult.toFixed(1)}</span></div>
         <div style="font-size:12px;color:var(--sumu-dim);margin-top:6px;line-height:1.5;">
-          Kun tilanne menee riittävän huonoksi, heräät jossain uudessa. Raha, oluet, tupakat, kassi ja juoksupojat nollautuvat, mutta avatut paikat, taso ja maine pysyvät suunnilleen ennallaan. Saat pysyvän kertoimen kaikkeen ansaittuun rahaan.
+          Kun tilanne menee riittävän huonoksi, heräät jossain uudessa. Raha, oluet, tupakat, kassi ja juoksupojat nollautuvat, mutta avatut paikat, taso, saavutukset ja maine pysyvät suunnilleen ennallaan. Saat pysyvän kertoimen kaikkeen ansaittuun rahaan — mitä pidemmälle venytät kierroksen, sitä suurempi kerroin.
         </div>
-        <div style="font-size:12px;margin-top:8px;">Uusia ansioita edellisen alun jälkeen: <b>${formatEuro(pView.newSince)}</b> ${pView.canGo ? '(tuo ×' + pView.gain.toFixed(1) + ' lisää)' : '(tarvitset vähintään 20,00 € päästäksesi uuteen alkuun)'}</div>
+        <div style="font-size:12px;margin-top:8px;">Uusia ansioita edellisen alun jälkeen: <b>${formatEuro(pView.newSince)}</b> ${pView.canGo ? '(tuo ×' + pView.gain.toFixed(1) + ' lisää)' : '(tarvitset vähintään 300,00 € päästäksesi uuteen alkuun)'}</div>
         <button class="prestige-btn" id="prestigeBtn">Uusi Alku</button>
       </div>
       <button class="reset-link" id="hardResetBtn">Tyhjennä koko tallennus</button>
@@ -380,6 +471,7 @@ function renderTabs() {
     if (hr) hr.onclick = () => {
       if (confirm('Tyhjennä tallennus?')) {
         engine = new GameEngine();
+        lastSeenAchievementCount = 0;
         renderAll();
       }
     };
@@ -390,23 +482,43 @@ function renderTabs() {
       `</div>`;
   } else if (activeTab === 'hahmo') {
     const xpNow = state.xp;
-    const need = 20 * Math.pow(1.35, state.level - 1); // approx xpNeeded
+    const need = 25 * Math.pow(1.5, state.level - 1); // approx xpNeeded
     const pct = Math.min(100, (xpNow / need) * 100);
-    const itemsHtml = state.items.length > 0 
-      ? state.items.map((id: string) => {
-          const item = { hanskat: 'Hyvät hanskat', takki: 'Kunnon talvitakki', aurinkolasit: 'Aurinkolasit', onnenkolikko: 'Onnenkolikko', radio: 'Vanha radio', koira: 'Reppu-niminen koira' }[id] || id;
-          return `<div class="card"><div class="card-title">${item}</div></div>`;
-        }).join('')
+    const ownedItems = buildOwnedItemsView(state);
+    const rarityLabel: Record<string, string> = {
+      common: 'Tavallinen', uncommon: 'Epätavallinen', rare: 'Harvinainen', legendary: 'Legendaarinen'
+    };
+    const itemsHtml = ownedItems.length > 0
+      ? ownedItems.map(it => `<div class="card item-card rarity-${it.rarity}"><div class="card-row"><div><div class="card-title">${it.name}<span class="rarity-badge rarity-${it.rarity}">${rarityLabel[it.rarity] || it.rarity}</span></div><div class="card-desc">${it.desc}</div></div></div></div>`).join('')
       : '<div class="log-empty">Ei vielä mitään.</div>';
     els.tabContent.innerHTML = `
       <div class="panel-title">Hahmo</div>
       <div class="card">
-        <div class="card-row"><div><div class="card-title">Taso ${state.level}</div><div class="card-desc">Kokemus kasvattaa kaikkia tuottoja pysyvästi. Nyt ×${(1 + (state.level-1)*0.01).toFixed(2)}.</div></div></div>
+        <div class="card-row"><div><div class="card-title">Taso ${state.level}</div><div class="card-desc">Kokemus kasvattaa kaikkia tuottoja pysyvästi.</div></div></div>
         <div class="maine-bar" style="margin-top:8px;"><div class="maine-bar-fill" style="width:${pct}%;background-color:var(--kela);"></div></div>
         <div class="card-stats" style="margin-top:4px;">${Math.floor(xpNow)} / ${Math.floor(need)} XP</div>
       </div>
-      <div class="panel-title" style="margin-top:16px;">Löydetyt esineet</div>
+      <div class="card" style="margin-top:12px;">
+        <div class="card-row"><div><div class="card-title">Paras putki: ${state.bestStreak || 0}</div><div class="card-desc">Peräkkäisten onnistuneiden keräysten ennätys. Nykyinen putki: ${state.streak || 0}.</div></div></div>
+      </div>
+      <div class="panel-title" style="margin-top:16px;">Löydetyt esineet (${ownedItems.length}/12)</div>
       ${itemsHtml}
+    `;
+  } else if (activeTab === 'saavutukset') {
+    const view = buildAchievementsView(state);
+    const html = view.items.map(a => `
+      <div class="card achievement-card ${a.unlocked ? 'unlocked' : 'locked'}">
+        <div class="card-row">
+          <div>
+            <div class="card-title">${a.unlocked ? '🏆' : '🔒'} ${a.name}</div>
+            <div class="card-desc">${a.desc}</div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    els.tabContent.innerHTML = `
+      <div class="panel-title">Saavutukset (${view.unlockedCount}/${view.totalCount})</div>
+      ${html}
     `;
   } else {
     els.tabContent.innerHTML = `<div class="panel-title">${activeTab.toUpperCase()}</div><div class="log-list"><div class="log-empty">Toteutus tulossa (moottori valmis).</div></div>`;
@@ -419,8 +531,10 @@ function renderAll() {
   renderArea();
   renderCart();
   renderSign();
+  renderStatusStrip();
   renderActions();
   renderTabs();
+  checkForNewAchievementToast();
 }
 
 function setupTabs() {
@@ -487,6 +601,7 @@ async function init() {
   engine = new GameEngine();
   try {
     await engine.loadSaved();
+    lastSeenAchievementCount = (engine.getState().achievements || []).length;
   } catch (e) {
     console.warn('No save, using default');
   }
@@ -515,9 +630,9 @@ async function init() {
       renderAll();
       acted = true;
     }
-    // Tab switching (1-5 or q w e r t)
-    const tabKeys = ['q','w','e','r','t'];
-    const tabNames = ['kauppa','porukka','hahmo','loki','alku'];
+    // Tab switching (1-6 or q w e r t y)
+    const tabKeys = ['q','w','e','r','t','y'];
+    const tabNames = ['kauppa','porukka','hahmo','loki','alku','saavutukset'];
     const idx = tabKeys.indexOf(k);
     if (idx >= 0) {
       e.preventDefault();
@@ -548,7 +663,7 @@ async function init() {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
-  console.log('%c[Herwood Blues] Running on new GameEngine', 'color:#22957a');
+  console.log('%c[Herwood Blues] Running on new GameEngine (FUN PASS)', 'color:#22957a');
 }
 
 // Start
@@ -558,4 +673,3 @@ init().catch(err => {
   if (els.app) els.app.textContent = 'Virhe käynnistyksessä. Katso konsoli.';
   showApp();
 });
-

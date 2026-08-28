@@ -1,19 +1,30 @@
 /**
  * Tick systems extracted as pure(ish) functions.
  *
- * These represent the "background" simulation that used to live in the monolithic tick().
- * They return a new state + logs when changes occur.
+ * These represent the "background" simulation that used to live in the
+ * monolithic tick(). They return a new state + logs when changes occur.
  *
- * The goal is to allow the future engine to compose:
- *   state = tickVitals(state)
- *   state = tickPassiveIncome(state)
- *   ... etc.
+ * FUN PASS additions (see CHANGES.md):
+ * - tickWeather: periodically rolls a new weather condition and logs it,
+ *   so dig/beg yields and cop risk shift over time instead of staying
+ *   static forever.
+ * - tickCrewXp: crew members quietly gain xp each tick and can level up,
+ *   logged the same way a player level-up is.
+ * - tickPassiveIncome now applies each crew member's own level multiplier
+ *   (crewMemberMult) on top of the flat bottlePower/coinPower sums, so
+ *   leveled-up crew are visibly better than fresh recruits.
+ * - tickAmbientEvents: 'loot' now rolls via the new rarity-weighted
+ *   rollLootItem instead of a flat pick, and legendary drops get their
+ *   own celebratory log line. 'rivalsteal' chance now scales down with
+ *   maine (a well-liked player is targeted less) instead of being a flat
+ *   punishment with no way to mitigate it.
  */
 
 import type { GameState } from './types';
-import { cloneState, now, clamp, earnMoneyPure, helperItemMult, getCurrentArea, actionsLocked, capacity } from './state';
+import { cloneState, now, clamp, earnMoneyPure, helperItemMult, getCurrentArea, actionsLocked, capacity, crewMemberMult, addCrewXp, needsWeatherRoll, rollNewWeather, getCurrentWeather } from './state';
 import { pick } from './state';
-import { COP_LINES, DEFAULT_GUARD_LINES, RIVALS, ITEMS_POOL } from './data';
+import { COP_LINES, DEFAULT_GUARD_LINES, RIVALS, ITEMS_POOL, getWeather } from './data';
+import { rollLootItem } from './mechanics';
 
 export interface TickResult {
   newState: GameState;
@@ -31,6 +42,27 @@ export function tickVitals(state: GameState): GameState {
   return s;
 }
 
+// FUN PASS: weather rotation. Runs roughly every tick but only actually
+// changes anything once the current window has expired (see
+// needsWeatherRoll / WEATHER_DURATION_MS in state.ts).
+export function tickWeather(state: GameState): TickResult {
+  const result: TickResult = { newState: cloneState(state), logs: [] };
+
+  if (!needsWeatherRoll(state)) {
+    return result;
+  }
+
+  result.newState = rollNewWeather(result.newState);
+  const w = getCurrentWeather(result.newState);
+  // Don't spam this on the very first roll from a fresh save (weatherUntil
+  // starts at 0, so the very first tick after load will always roll — only
+  // log it if we're not right at game start with zero playtime signals).
+  if (state.totalDigs > 0 || state.money > 0 || state.crew.length > 0) {
+    addLog(result.logs, `Sää vaihtuu: ${w.name.toLowerCase()}. ${w.desc}`);
+  }
+  return result;
+}
+
 export function tickPassiveIncome(state: GameState): TickResult {
   const result: TickResult = { newState: cloneState(state), logs: [] };
 
@@ -39,8 +71,12 @@ export function tickPassiveIncome(state: GameState): TickResult {
   }
 
   const mult = helperItemMult(state) * state.permMultiplier * state.helperMult;
-  const bottlePower = state.crew.reduce((s, c) => s + c.bottles, 0);
-  const coinPower = state.crew.reduce((s, c) => s + c.coins, 0);
+  // FUN PASS: each member's own level multiplier now scales their
+  // individual contribution before summing, so a leveled-up Ville is
+  // meaningfully better than a fresh one instead of every crew member
+  // being permanently identical after hiring.
+  const bottlePower = state.crew.reduce((s, c) => s + c.bottles * crewMemberMult(c), 0);
+  const coinPower = state.crew.reduce((s, c) => s + c.coins * crewMemberMult(c), 0);
 
   const income = (bottlePower * 0.006 + coinPower * 0.004) * mult;
   if (income > 0) {
@@ -64,6 +100,28 @@ export function tickPassiveIncome(state: GameState): TickResult {
   return result;
 }
 
+// FUN PASS: crew leveling. Each tick, every crew member has a small
+// chance to gain xp from "doing their job" — turns hired crew into
+// something that grows over a session instead of a static number.
+export function tickCrewXp(state: GameState): TickResult {
+  const result: TickResult = { newState: cloneState(state), logs: [] };
+
+  if (state.crew.length === 0) return result;
+
+  for (const member of state.crew) {
+    if (Math.random() < 0.15) {
+      const before = member.level || 1;
+      result.newState = addCrewXp(result.newState, member.id, 3 + Math.floor(Math.random() * 4));
+      const updated = result.newState.crew.find(c => c.id === member.id);
+      if (updated && (updated.level || 1) > before) {
+        addLog(result.logs, `${member.name} oppi hommat paremmin. Nyt taso ${updated.level}.`);
+      }
+    }
+  }
+
+  return result;
+}
+
 export function tickCrewBattle(state: GameState): TickResult {
   const result: TickResult = { newState: cloneState(state), logs: [] };
 
@@ -79,7 +137,7 @@ export function tickCrewBattle(state: GameState): TickResult {
   result.newState.lastBattleAt = now();
 
   const basePower = state.crew.reduce(
-    (s, c) => s + c.bottles + c.coins + c.smokes * 2 + (c.beers || 0) * 3,
+    (s, c) => s + (c.bottles + c.coins + c.smokes * 2 + (c.beers || 0) * 3) * crewMemberMult(c),
     0
   );
   const yourPower = basePower * helperItemMult(state);
@@ -101,7 +159,6 @@ export function tickCrewBattle(state: GameState): TickResult {
     result.newState.helperMult = Math.min(2.0, result.newState.helperMult * (1 + swingAmt));
     result.newState.maine = clamp(result.newState.maine + 2, 0, 100);
     addLog(result.logs, `${top.name} piti palautusreitin rauhallisena, vaikka ${rivalName} pyöri lähellä.`);
-    // xpGain would be called in real loop; here we just note it happened
   } else {
     result.newState.helperMult = Math.max(0.65, result.newState.helperMult * (1 - swingAmt * 0.6));
     result.newState.maine = clamp(result.newState.maine - 2, 0, 100);
@@ -120,20 +177,20 @@ export function tickAmbientEvents(state: GameState): TickResult {
       "Vinkki: Kerää pulloja ensin, sitten palauta automaateilla (Duo, Prisma jne).",
       "Vinkki: Juoksupojat tuovat rahaa taustalla - rekrytoi tupakoilla.",
       "Vinkki: Humala auttaa keruussa mutta haittaa kerjuuta korkeana.",
-      "Vinkki: Avaa uusia alueita kun sinulla on tarpeeksi rahaa seuraavaan."
+      "Vinkki: Avaa uusia alueita kun sinulla on tarpeeksi rahaa seuraavaan.",
+      "Vinkki: Peräkkäiset onnistuneet keräykset kasvattavat putkea ja tuottoa hetkeksi.",
+      "Vinkki: Sää vaihtuu ajoittain - tarkista mikä alue on juuri nyt paras."
     ];
     addLog(result.logs, pick(hints));
     return result;
   }
 
-  // Note: In the modular future we will pass modalOpen and other UI state in.
-  // For now we simulate the core random events.
-
   const area = getCurrentArea(state);
+  const weather = getWeather(state.weather);
   const t = now();
 
-  // Police
-  const copChance = (area.copPerMin || 0) / 60;
+  // Police — FUN PASS: cop chance now scales with current weather's copMod
+  const copChance = ((area.copPerMin || 0) * weather.copMod) / 60;
   if (Math.random() < copChance) {
     result.newState.debuffUntil = t + 8000;
     result.newState.maine = clamp(result.newState.maine - 1, 0, 100);
@@ -141,8 +198,8 @@ export function tickAmbientEvents(state: GameState): TickResult {
     return result;
   }
 
-  // Guard heat
-  const guardChance = (area.guardChancePerMin || 0.25) / 60;
+  // Guard heat — same weather scaling applied
+  const guardChance = ((area.guardChancePerMin || 0.25) * weather.copMod) / 60;
   if (area.guardLines && Math.random() < guardChance) {
     result.newState.duoHeatUntil = t + 20000;
     result.newState.maine = clamp(result.newState.maine - 1, 0, 100);
@@ -165,6 +222,8 @@ export function tickAmbientEvents(state: GameState): TickResult {
     const pool: string[] = ['tourist', 'kela', 'foundcash', 'nicebag'];
     if (state.crew.length > 0) pool.push('route');
     if (state.items.length < ITEMS_POOL.length) pool.push('loot');
+    // FUN PASS: rivalsteal chance is gated more strictly by maine below,
+    // so it's still in the pool but no longer purely punishing.
     if (state.pullot.count > 0) pool.push('rivalsteal');
     pool.push('stranger', 'copscare');
 
@@ -197,11 +256,15 @@ export function tickAmbientEvents(state: GameState): TickResult {
         addLog(result.logs, `${unit.name} jäi suustaan kiinni ja palautusreitti hidastui hetkeksi.`);
       }
     } else if (kind === 'loot') {
-      const notOwned = ITEMS_POOL.filter(it => !state.items.includes(it.id));
-      if (notOwned.length > 0) {
-        const it = pick(notOwned);
+      // FUN PASS: rarity-weighted roll instead of flat pick.
+      const it = rollLootItem(state);
+      if (it) {
         result.newState.items = [...result.newState.items, it.id];
-        addLog(result.logs, `Löysit jotain: ${it.name}. ${it.desc}`);
+        if (it.rarity === 'legendary') {
+          addLog(result.logs, `✨ HARVINAINEN LÖYTÖ! ${it.name}. ${it.desc}`);
+        } else {
+          addLog(result.logs, `Löysit jotain: ${it.name}. ${it.desc}`);
+        }
       }
     } else if (kind === 'foundcash') {
       const amount = (0.8 + Math.random() * 2.2) * state.permMultiplier;
@@ -217,7 +280,11 @@ export function tickAmbientEvents(state: GameState): TickResult {
         addLog(result.logs, 'Vanha tuttu tuputtaa lisää tupakkaa: "ota nääkin, maksat sit joskus takas."');
       }
     } else if (kind === 'rivalsteal') {
-      if (state.pullot.count > 0) {
+      // FUN PASS: high maine now meaningfully protects against this —
+      // being well-liked in the area means less gets stolen from you.
+      // At maine 100 the chance is roughly halved vs. maine 0.
+      const maineProtection = 1 - (state.maine / 100) * 0.5;
+      if (state.pullot.count > 0 && Math.random() < maineProtection) {
         const lossCount = Math.max(1, Math.ceil(state.pullot.count * (0.3 + Math.random() * 0.4)));
         const lossValue = state.pullot.value * (lossCount / state.pullot.count);
         result.newState.pullot = {
@@ -225,9 +292,10 @@ export function tickAmbientEvents(state: GameState): TickResult {
           value: Math.max(0, result.newState.pullot.value - lossValue),
         };
         addLog(result.logs, `Joku toinen porukka kävi läpi pussisi. Menetit ${lossCount} kpl.`);
+      } else if (state.pullot.count > 0) {
+        addLog(result.logs, "Joku yritti tulla pussisi kimppuun, mutta täällä tunnetaan sinut - jäi rauhaan.");
       }
     } else if (kind === "stranger") {
-      // More event variety with visible "choice" flavor in log
       if (Math.random() < 0.5) {
         const amt = (0.3 + Math.random() * 0.7) * state.permMultiplier;
         result.newState = earnMoneyPure(result.newState, amt);

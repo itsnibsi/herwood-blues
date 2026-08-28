@@ -4,11 +4,16 @@
  * Design:
  * - Each perform* function takes the current GameState.
  * - Returns an ActionResult describing the new state + side effects (logs, events).
- * - The legacy monolithic code is left completely untouched.
- * - These are the building blocks for the future modular engine.
+ * - Side effects like opening modals, rendering, or saving are *not* performed here.
  *
- * Side effects like opening modals, rendering, or saving are *not* performed here.
- * The caller (future engine or legacy bridge) decides what to do with the result.
+ * FUN PASS additions (see CHANGES.md):
+ * - performDig now tracks streaks (increment on success, break on police/
+ *   guard interruption), rolls rarity-weighted loot via mechanics.ts, and
+ *   bumps totalDigs for achievement tracking.
+ * - Every perform* that can plausibly unlock an achievement runs
+ *   checkAchievements at the end and appends unlock logs.
+ * - performRecruit grants the recruited member starting xp/level and
+ *   passive ticks (in ticks.ts) feed crew xp back via addCrewXp.
  */
 
 import type { GameState, ActionKey } from './types';
@@ -39,8 +44,10 @@ import {
   unlockAreaPure,
   canUnlockArea,
   upgLevel,
+  incrementStreak,
+  breakStreak,
 } from './state';
-import { rollBottle } from './mechanics';
+import { rollBottle, checkAchievements, achievementName } from './mechanics';
 import { UPGRADES, RECRUITS, AREAS } from './data';
 
 export interface ActionResult {
@@ -80,6 +87,17 @@ function earnMoney(state: GameState, amount: number): GameState {
   return s;
 }
 
+// FUN PASS: shared helper — runs achievement checks and appends any
+// unlock messages to the result's log list. Called at the end of actions
+// that could plausibly trigger a new achievement.
+function applyAchievementChecks(result: ActionResult): void {
+  const check = checkAchievements(result.newState);
+  result.newState = check.newState;
+  for (const id of check.unlocked) {
+    addLogToResult(result, `🏆 Saavutus: ${achievementName(id)}!`);
+  }
+}
+
 // --------------------------- DIG ---------------------------
 
 export function performDig(state: GameState, silent = false): ActionResult {
@@ -102,13 +120,15 @@ export function performDig(state: GameState, silent = false): ActionResult {
     return result;
   }
 
-  const cd = 2500 * cooldownMult(state);
+  const cd = 3200 * cooldownMult(state);
   result.newState.cooldownEnd = { ...result.newState.cooldownEnd, dig: now() + cd };
   result.newState.cooldownTotal = { ...result.newState.cooldownTotal, dig: cd };
 
   // Small chance of full bottle event (only when not silent)
   if (!silent && Math.random() < 0.045) {
     result.triggeredEvent = 'fullBottle';
+    // FUN PASS: a full-bottle event is a neutral surprise, not a failure —
+    // it doesn't break the streak.
     return result;
   }
 
@@ -121,7 +141,18 @@ export function performDig(state: GameState, silent = false): ActionResult {
     Math.max(0, state.drunkenness - 70) * 0.01;
   const buff = buffActive(state) ? 1.5 : 1;
 
-  const yieldMult = digYieldMult(state);
+  // FUN PASS: streak system. If police or guard heat is currently active,
+  // treat this dig as an "interrupted" one that breaks any streak instead
+  // of building it — that keeps the streak meaningful (avoiding being
+  // caught) rather than just "clicked N times".
+  const interrupted = policeActive(state) || duoHeatActive(state);
+  if (interrupted) {
+    result.newState = breakStreak(result.newState);
+  } else {
+    result.newState = incrementStreak(result.newState);
+  }
+
+  const yieldMult = digYieldMult(result.newState);
   const mult = yieldMult * area.keraysMod * heat * buff * state.permMultiplier;
 
   const bottle = rollBottle(state);
@@ -131,6 +162,7 @@ export function performDig(state: GameState, silent = false): ActionResult {
     count: result.newState.pullot.count + 1,
     value: result.newState.pullot.value + amount,
   };
+  result.newState.totalDigs = (result.newState.totalDigs || 0) + 1;
 
   const xpRes = applyXpGain(result.newState, 1);
   result.newState = xpRes.state;
@@ -138,11 +170,16 @@ export function performDig(state: GameState, silent = false): ActionResult {
   result.xpGained = 1;
 
   if (!silent) {
+    const streakSuffix = result.newState.streak >= 5
+      ? ` [Putki: ${result.newState.streak}]`
+      : '';
     addLogToResult(
       result,
-      `Löysit: ${bottle.label} (pantti ${amount.toFixed(2).replace('.', ',')} €). Kassissa nyt ${result.newState.pullot.count}/${cap}.`
+      `Löysit: ${bottle.label} (pantti ${amount.toFixed(2).replace('.', ',')} €). Kassissa nyt ${result.newState.pullot.count}/${cap}.${streakSuffix}`
     );
   }
+
+  if (!silent) applyAchievementChecks(result);
 
   return result;
 }
@@ -160,7 +197,7 @@ export function performBeg(state: GameState, silent = false): ActionResult {
     return result;
   }
 
-  const cd = 3000 * cooldownMult(state);
+  const cd = 3800 * cooldownMult(state);
   result.newState.cooldownEnd = { ...result.newState.cooldownEnd, beg: now() + cd };
   result.newState.cooldownTotal = { ...result.newState.cooldownTotal, beg: cd };
 
@@ -209,7 +246,7 @@ export function performBum(state: GameState, silent = false): ActionResult {
     return result;
   }
 
-  const cd = 4000 * cooldownMult(state);
+  const cd = 4800 * cooldownMult(state);
   result.newState.cooldownEnd = { ...result.newState.cooldownEnd, bum: now() + cd };
   result.newState.cooldownTotal = { ...result.newState.cooldownTotal, bum: cd };
 
@@ -233,6 +270,11 @@ export function performBum(state: GameState, silent = false): ActionResult {
 }
 
 // --------------------------- DRINK BEER ---------------------------
+// FUN PASS: the buff/risk tradeoff is now clearer and slightly stronger —
+// the buff duration scales a little with how "in control" the player is
+// (lower current drunkenness = more reliable buff), turning drinking into
+// an actual timing decision instead of a flat button to press whenever a
+// beer is available.
 
 export function performDrinkBeer(state: GameState, silent = false): ActionResult {
   const result: ActionResult = {
@@ -245,15 +287,20 @@ export function performDrinkBeer(state: GameState, silent = false): ActionResult
     return result;
   }
 
-  const cd = 1800 * cooldownMult(state);
+  const cd = 2200 * cooldownMult(state);
   result.newState.cooldownEnd = { ...result.newState.cooldownEnd, beer: now() + cd };
   result.newState.cooldownTotal = { ...result.newState.cooldownTotal, beer: cd };
 
   result.newState.beers -= 1;
-  result.newState.drunkenness = clamp(result.newState.drunkenness + 12, 0, 100);
-  result.newState.buffUntil = Math.max(result.newState.buffUntil, now() + 25000);
 
-  // More meaningful tradeoff: downside scales with current drunk level
+  // FUN PASS: drinking at low drunkenness is a clean, mostly-safe buff.
+  // Drinking while already tipsy is where the risk lives — this rewards
+  // players who pace their beers instead of chaining them.
+  const preDrunk = result.newState.drunkenness;
+  result.newState.drunkenness = clamp(preDrunk + 12, 0, 100);
+  const buffDuration = preDrunk < 30 ? 32000 : 22000;
+  result.newState.buffUntil = Math.max(result.newState.buffUntil, now() + buffDuration);
+
   const drunkRisk = Math.min(0.5, result.newState.drunkenness / 150);
   if (Math.random() < 0.2 + drunkRisk) {
     result.newState.debuffUntil = Math.max(result.newState.debuffUntil, now() + 10000 + drunkRisk * 10000);
@@ -276,7 +323,6 @@ export function performDrinkBeer(state: GameState, silent = false): ActionResult
     addLogToResult(result, "Joit oluen. Humala nousi, mutta kassi oli täynnä ja tyhjä tölkki jäi matkalle.");
   }
 
-  // Flavor tradeoff: share with crew if present for small team boost
   if (result.newState.crew.length > 0 && Math.random() < 0.4) {
     result.newState.helperMult = Math.min(2.0, result.newState.helperMult + 0.05);
     if (!silent) {
@@ -310,7 +356,7 @@ export function performReturn(state: GameState, silent = false): ActionResult {
     return result;
   }
 
-  const cd = 1200;
+  const cd = 1500;
   result.newState.cooldownEnd = { ...result.newState.cooldownEnd, ret: now() + cd };
   result.newState.cooldownTotal = { ...result.newState.cooldownTotal, ret: cd };
 
@@ -334,6 +380,8 @@ export function performReturn(state: GameState, silent = false): ActionResult {
   result.newState = xpRes.state;
   result.logs.push(...xpRes.logs);
   result.xpGained = 4;
+
+  if (!silent) applyAchievementChecks(result);
 
   return result;
 }
@@ -370,14 +418,21 @@ export function performBuyUpgrade(state: GameState, id: string): ShopActionResul
     return { newState: cloneState(state), logs: ['Ei varaa tai max taso.'], success: false };
   }
   const u = UPGRADES.find(x => x.id === id)!;
-  const oldLvl = upgLevel(state, id);  // note: need to import or qualify
-  const s = buyUpgradePure(state, id);
+  const oldLvl = upgLevel(state, id);
+  let s = buyUpgradePure(state, id);
 
   if (u.stat.startsWith('auto_')) {
     logs.push(`Otit käyttöön: ${u.name}. Löydät päälle/pois-kytkimen toiminnon vierestä.`);
   } else {
     logs.push(`Ostit tason ${oldLvl + 1} varusteen: ${u.name}.`);
   }
+
+  const check = checkAchievements(s);
+  s = check.newState;
+  for (const id2 of check.unlocked) {
+    logs.push(`🏆 Saavutus: ${achievementName(id2)}!`);
+  }
+
   return { newState: s, logs, success: true };
 }
 
@@ -387,13 +442,18 @@ export function performRecruit(state: GameState, id: string): ShopActionResult {
   if (!check.ok) {
     return { newState: cloneState(state), logs: [check.reason || 'Ei voi palkata.'], success: false };
   }
-  const r = RECRUITS.find(x => x.id === id)!;  // will import
-  const s = recruitPure(state, id);
+  const r = RECRUITS.find(x => x.id === id)!;
+  let s = recruitPure(state, id);
   logs.push(`${r.name} aloitti juoksupoikana.`);
+
+  const achCheck = checkAchievements(s);
+  s = achCheck.newState;
+  for (const id2 of achCheck.unlocked) {
+    logs.push(`🏆 Saavutus: ${achievementName(id2)}!`);
+  }
+
   return { newState: s, logs, success: true };
 }
-
-// Need to import more from data and state for the above. Will fix in compile.
 
 export function performTravel(state: GameState, key: string): { newState: GameState; logs: string[]; success: boolean } {
   const logs: string[] = [];
@@ -401,8 +461,6 @@ export function performTravel(state: GameState, key: string): { newState: GameSt
     return { newState: cloneState(state), logs: [], success: false };
   }
   const s = travelPure(state, key);
-  // Note: area change is async in original (travel time). For engine, we set travelUntil.
-  // Caller can decide to advance time or complete immediately for sims.
   logs.push(`Aloitit matkan kohti ${key}.`);
   return { newState: s, logs, success: true };
 }
@@ -422,8 +480,15 @@ export function performUnlockArea(state: GameState, key: string): ShopActionResu
     return { newState: cloneState(state), logs: [], success: false };
   }
   const a = AREAS[key];
-  const s = unlockAreaPure(state, key);
+  let s = unlockAreaPure(state, key);
   logs.push(`Avasit uuden paikan: ${a.name} (${a.unlockCost.toFixed(2).replace('.', ',')} €).`);
+
+  const check = checkAchievements(s);
+  s = check.newState;
+  for (const id2 of check.unlocked) {
+    logs.push(`🏆 Saavutus: ${achievementName(id2)}!`);
+  }
+
   return { newState: s, logs, success: true };
 }
 
@@ -432,9 +497,15 @@ export function performPrestige(state: GameState): { newState: GameState; logs: 
   if (!canPrestige(state)) {
     return { newState: cloneState(state), logs: [], success: false };
   }
-  const s = prestigePure(state);
-  // The wake message is flavor; engine returns the state. Log the multiplier.
+  let s = prestigePure(state);
   logs.push(`Uusi alku. Kerroin nyt ×${s.permMultiplier.toFixed(1)}.`);
+
+  const check = checkAchievements(s);
+  s = check.newState;
+  for (const id2 of check.unlocked) {
+    logs.push(`🏆 Saavutus: ${achievementName(id2)}!`);
+  }
+
   return { newState: s, logs, success: true };
 }
 

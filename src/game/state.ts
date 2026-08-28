@@ -1,24 +1,25 @@
 /**
  * Game state defaults + pure selectors and calculation helpers.
  *
- * Extracted from the original monolithic code.
- * New code should prefer functions that take (state) as argument.
- * Legacy code (in index.html) continues to use its own copies for now.
- *
  * REBALANCE PASS (see CHANGES.md):
  * - Prestige threshold raised from 20 to 300 lifetime earnings-since-last-
- *   prestige, and the multiplier gain curve reworked to a sqrt curve so
- *   longer runs are meaningfully more rewarding than spamming prestige.
- * - XP curve steepened slightly (growth 1.35 -> 1.5, base 20 -> 25) and
- *   per-level bonus softened slightly (0.01 -> 0.008) so leveling stays
- *   relevant for longer instead of maxing out the multiplier early.
- * - Default cooldowns lengthened slightly across the board so early-game
- *   clicking isn't the single dominant strategy and automation upgrades
- *   (now pricier, see data.ts) feel like a real payoff.
+ *   prestige, with a sqrt-curve multiplier gain so longer runs pay off
+ *   more than spamming prestige.
+ * - XP curve steepened slightly; per-level bonus softened to match.
+ * - Default cooldowns lengthened slightly.
+ *
+ * FUN PASS (see CHANGES.md):
+ * - streak / bestStreak selectors and a streak-based dig bonus curve.
+ * - weather selectors (current weather def + effective mods).
+ * - achievement helpers (hasAchievement / unlock / reward application).
+ * - crew leveling helpers (crew member power scales with their own xp).
  */
 
-import type { GameState, ActionKey } from './types';
-import { UPGRADES, getArea, ITEMS_POOL, AREA_ORDER, AREAS, RECRUITS } from './data';
+import type { GameState, ActionKey, CrewMember } from './types';
+import {
+  UPGRADES, getArea, ITEMS_POOL, AREA_ORDER, AREAS, RECRUITS,
+  ACHIEVEMENTS, getAchievement, getWeather, WEATHER_TYPES,
+} from './data';
 
 // --------------------------- Default State ---------------------------
 
@@ -45,14 +46,21 @@ export const DEFAULT_STATE: GameState = {
   permMultiplier: 1,
   uusiAlkuCount: 0,
   cooldownEnd: { dig: 0, beg: 0, bum: 0, ret: 0, beer: 0 },
-  // REBALANCE: was { dig: 2500, beg: 3000, bum: 4000, ret: 1200, beer: 1800 }
   cooldownTotal: { dig: 3200, beg: 3800, bum: 4800, ret: 1500, beer: 2200 },
   debuffUntil: 0,
   duoHeatUntil: 0,
   buffUntil: 0,
   travelUntil: 0,
   lastBattleAt: 0,
-  log: []
+  log: [],
+  // FUN PASS defaults
+  streak: 0,
+  bestStreak: 0,
+  achievements: [],
+  weather: 'clear',
+  weatherUntil: 0,
+  totalDigs: 0,
+  totalRecruits: 0,
 };
 
 // Deep clone helper (used for resets / initial load)
@@ -115,15 +123,10 @@ export function itemsBonus(state: GameState, kind: string): number {
   }, 0);
 }
 
-// REBALANCE: base 20 -> 25, growth 1.35 -> 1.5 (steeper curve, levels stay
-// meaningful for longer instead of flying past quickly).
 export function xpNeeded(lvl: number): number {
   return Math.round(25 * Math.pow(1.5, lvl - 1));
 }
 
-// REBALANCE: per-level multiplier softened slightly (0.01 -> 0.008) to
-// match the steeper XP curve — total power growth over a run stays
-// reasonable instead of compounding too fast alongside other bonuses.
 export function charMult(state: GameState): number {
   return 1 + (state.level - 1) * 0.008;
 }
@@ -134,13 +137,13 @@ export function capacity(state: GameState): number {
 }
 
 export function digYieldMult(state: GameState): number {
-  return (1 + itemsBonus(state, "dig")) * charMult(state);
+  return (1 + itemsBonus(state, "dig")) * charMult(state) * streakDigMult(state) * getWeather(state.weather).digMod;
 }
 
 export function begYieldMult(state: GameState): number {
   const kyltti = upgDef("kyltti");
   return (1 + upgLevel(state, "kyltti") * (kyltti ? kyltti.per : 0)) *
-         (1 + itemsBonus(state, "beg")) * charMult(state);
+         (1 + itemsBonus(state, "beg")) * charMult(state) * getWeather(state.weather).begMod;
 }
 
 export function cooldownMult(state: GameState): number {
@@ -184,6 +187,130 @@ export function actionsLocked(state: GameState): boolean {
 
 export function policeActive(state: GameState): boolean {
   return state.debuffUntil > now();
+}
+
+// --------------------------- FUN PASS: Streak system ---------------------------
+// Consecutive successful digs (no police/guard interruption in between)
+// build a streak that grants a small, capped multiplicative bonus to dig
+// value. This turns "click dig repeatedly" into a small risk/reward loop:
+// keep the streak alive vs. take a break / travel and lose it.
+
+const STREAK_BONUS_PER_STEP = 0.01; // +1% per streak step
+const STREAK_BONUS_CAP = 0.35; // capped at +35% so it never dominates
+
+export function streakDigMult(state: GameState): number {
+  const bonus = Math.min(STREAK_BONUS_CAP, (state.streak || 0) * STREAK_BONUS_PER_STEP);
+  return 1 + bonus;
+}
+
+export function incrementStreak(state: GameState): GameState {
+  const s = cloneState(state);
+  s.streak = (s.streak || 0) + 1;
+  if (s.streak > (s.bestStreak || 0)) {
+    s.bestStreak = s.streak;
+  }
+  return s;
+}
+
+export function breakStreak(state: GameState): GameState {
+  if (!state.streak) return state;
+  const s = cloneState(state);
+  s.streak = 0;
+  return s;
+}
+
+// --------------------------- FUN PASS: Weather ---------------------------
+
+export function getCurrentWeather(state: GameState) {
+  return getWeather(state.weather);
+}
+
+export function weatherActive(state: GameState): boolean {
+  return state.weatherUntil > now();
+}
+
+const WEATHER_DURATION_MS = 4 * 60 * 1000; // ~4 minutes per weather window
+
+export function rollNewWeather(state: GameState): GameState {
+  const s = cloneState(state);
+  const pool = WEATHER_TYPES.filter(w => w.key !== s.weather);
+  const next = pick(pool.length > 0 ? pool : WEATHER_TYPES);
+  s.weather = next.key;
+  s.weatherUntil = now() + WEATHER_DURATION_MS;
+  return s;
+}
+
+export function needsWeatherRoll(state: GameState): boolean {
+  return state.weatherUntil <= now();
+}
+
+// --------------------------- FUN PASS: Achievements ---------------------------
+
+export function hasAchievement(state: GameState, id: string): boolean {
+  return (state.achievements || []).includes(id);
+}
+
+/**
+ * Applies an achievement's one-time reward to state. Does NOT check
+ * whether it's already unlocked or whether conditions are met — callers
+ * (mechanics.ts checkAchievements) are responsible for that, since the
+ * check logic depends on which action just happened.
+ */
+export function grantAchievement(state: GameState, id: string): GameState {
+  if (hasAchievement(state, id)) return state;
+  const def = getAchievement(id);
+  if (!def) return state;
+
+  const s = cloneState(state);
+  s.achievements = [...(s.achievements || []), id];
+
+  switch (def.rewardKind) {
+    case 'money':
+      s.money += def.rewardAmount;
+      s.lifetimeMoney += def.rewardAmount;
+      break;
+    case 'maine':
+      s.maine = clamp(s.maine + def.rewardAmount, 0, 100);
+      break;
+    case 'tupakat':
+      s.tupakat += def.rewardAmount;
+      break;
+    case 'permMultiplier':
+      s.permMultiplier = Math.round((s.permMultiplier + def.rewardAmount) * 100) / 100;
+      break;
+  }
+  return s;
+}
+
+// --------------------------- FUN PASS: Crew leveling ---------------------------
+// Crew members quietly gain xp from passive ticks and level up, slowly
+// increasing their own output. Keeps recruited crew feeling alive instead
+// of being a one-time static purchase.
+
+const CREW_XP_PER_LEVEL = 40;
+const CREW_LEVEL_BONUS = 0.05; // +5% output per crew level, multiplicative per member
+
+export function crewMemberMult(member: CrewMember): number {
+  const lvl = member.level || 1;
+  return 1 + (lvl - 1) * CREW_LEVEL_BONUS;
+}
+
+export function addCrewXp(state: GameState, memberId: string, amount: number): GameState {
+  const s = cloneState(state);
+  const idx = s.crew.findIndex(c => c.id === memberId);
+  if (idx === -1) return s;
+
+  const m = s.crew[idx];
+  const xp = (m.xp || 0) + amount;
+  const level = m.level || 1;
+  const needed = CREW_XP_PER_LEVEL * level;
+
+  if (xp >= needed) {
+    s.crew[idx] = { ...m, xp: xp - needed, level: level + 1 };
+  } else {
+    s.crew[idx] = { ...m, xp };
+  }
+  return s;
 }
 
 // --------------------------- XP (pure + side-effect free except the log side effect is caller concern) ---------------------------
@@ -289,17 +416,16 @@ export function recruitPure(state: GameState, id: string): GameState {
     bottles: r.bottles,
     coins: r.coins,
     smokes: r.smokes,
-    beers: r.beers || 0
+    beers: r.beers || 0,
+    xp: 0,
+    level: 1,
   }];
+  s.totalRecruits = (s.totalRecruits || 0) + 1;
   return s;
 }
 
 // --------------------------- Prestige pure ---------------------------
 
-// REBALANCE: threshold raised 20 -> 300. This is the single biggest lever
-// for "the game ends too fast" — at 20 the player could prestige within
-// a couple minutes of clicking, which reset everything before any of the
-// shop/crew/area systems had a chance to matter.
 export function canPrestige(state: GameState): boolean {
   const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
   return newSince >= 300;
@@ -308,11 +434,6 @@ export function canPrestige(state: GameState): boolean {
 export function prestigePure(state: GameState): GameState {
   if (!canPrestige(state)) return state;
   const newSince = state.lifetimeMoney - state.lastPrestigeMoney;
-  // REBALANCE: sqrt curve instead of flat floor(x/50)*0.1. This rewards
-  // longer runs more than proportionally, so "prestige the instant it's
-  // available" is no longer the optimal strategy — letting money and
-  // crew income compound for longer produces a visibly bigger multiplier
-  // gain, without making early small prestiges worthless (floor is 0.1).
   const gain = Math.max(0.1, Math.round(Math.sqrt(newSince / 300) * 10) / 10);
 
   const s = cloneState(state);
@@ -336,6 +457,10 @@ export function prestigePure(state: GameState): GameState {
   s.debuffUntil = 0;
   s.duoHeatUntil = 0;
   s.buffUntil = 0;
+  // FUN PASS: streak resets on prestige (fresh start), but bestStreak,
+  // achievements, and totalDigs/totalRecruits are lifetime stats and
+  // persist across prestiges intentionally.
+  s.streak = 0;
 
   return s;
 }
